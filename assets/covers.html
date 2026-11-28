@@ -1,0 +1,98 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Portfolio covers</title>
+<style>
+/* Six 1200x900 Upwork portfolio covers. Render one at a time with ?c=1..6.
+   Every number on a cover is taken from that sample's committed sample_output/ or README:
+   1: 01 sample_output/summary.txt (250 / 100 / 250) and its README test count.
+   2: 02 README headline (484 / 436 / 18 / 19).
+   3: real crop of 03 sample_output/screenshots/C3-basket.png; 10 checks / 5 bugs from QA_REPORT.md.
+   4: 04 sample_output/comparison.md, fixture 04_decimal_comma.csv (2613.00 vs 5790.25).
+   5: 05 sample_output/REPORT.md (200 orders, 206 of 210 payments linked, 9 to decide).
+   6: 06 sample_output/run_log.txt (run 1 and run 2 lines). */
+*{box-sizing:border-box;margin:0}
+body{background:#fff;width:1200px;height:900px;overflow:hidden}
+.cover{width:1200px;height:900px;padding:78px 88px;display:none;flex-direction:column;justify-content:space-between;font-family:Inter,"Segoe UI",Arial,sans-serif}
+.cover.on{display:flex}
+.top{display:flex;justify-content:space-between;align-items:center}
+.badge{font-weight:700;font-size:28px;padding:10px 26px;border-radius:999px}
+.note{font-size:20px;font-weight:600;opacity:.7}
+.hl{font-weight:900;font-size:78px;line-height:1.04;letter-spacing:-1.5px}
+.sub{font-size:30px;font-weight:600;opacity:.8}
+.mono{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace}
+.term{background:#1d1d1f;color:#e8e8e8;border-radius:18px;padding:28px 34px;font-size:28px;line-height:1.55}
+.r{color:#ff7a6b}.g{color:#78e09b}.dim{opacity:.55}
+.stats{display:flex;gap:18px}
+.stat{flex:1;border-radius:16px;padding:20px 22px;background:#fff}
+.stat b{display:block;font-size:56px;font-weight:900;line-height:1.05}
+.stat span{font-size:21px;font-weight:600;opacity:.75}
+/* palettes */
+.py{background:#fff7e8;color:#1b1b1b}.py .badge{background:#ffb02e;color:#1b1b1b}
+.da{background:#e7f3ec;color:#0f2a1b}.da .badge{background:#0f6b3d;color:#fff}.da .stat b{color:#0f6b3d}
+.qa{background:#1f2942;color:#fff}.qa .badge{background:#ff5a5f;color:#fff}
+.au{background:#ecebff;color:#1c1946}.au .badge{background:#4b3fd6;color:#fff}
+.da .warn b{color:#a15c00}.da .bad b{color:#b3261e}
+.shot{border-radius:16px;height:300px;position:relative;overflow:hidden;background:#f6f8f5 url("../03-web-qa-demo-shop/sample_output/screenshots/C3-basket.png") no-repeat;background-size:1024px auto;background-position:0 -40px}
+.qa .stat{background:#2c3858;color:#fff}.qa .stat b{color:#ff8a8d}
+</style></head>
+<body>
+
+<div class="cover py" id="c1">
+  <div class="top"><span class="badge">Python bug fix</span><span class="note">Sample on synthetic data</span></div>
+  <div class="hl">Export script lost 150 of<br>250 orders. Fixed.</div>
+  <div class="term mono">$ python before/export_orders.py<br><span class="r">exported 100 orders &nbsp;# no error shown</span><br>$ python after/export_orders.py<br><span class="g">exported 250 orders &nbsp;&#10004; 48 tests pass</span></div>
+  <div class="sub">Cursor pagination · retries · safe CSV write · regression test</div>
+</div>
+
+<div class="cover da" id="c2">
+  <div class="top"><span class="badge">Excel cleanup</span><span class="note">Sample on synthetic data</span></div>
+  <div class="hl">Messy expense sheet in.<br>Clean workbook out.</div>
+  <div class="stats">
+    <div class="stat"><b>484</b><span>sheet rows read</span></div>
+    <div class="stat"><b>436</b><span>clean rows out</span></div>
+    <div class="stat bad"><b>18</b><span>duplicates removed</span></div>
+    <div class="stat warn"><b>19</b><span>held for a decision</span></div>
+  </div>
+  <div class="sub">Dates · decimal commas · leading zeros · change log</div>
+</div>
+
+<div class="cover qa" id="c3">
+  <div class="top"><span class="badge">Website QA</span><span class="note">Demo shop with seeded bugs</span></div>
+  <div class="hl">Find the bugs<br>before your users do</div>
+  <div class="shot"></div>
+  <div class="stats">
+    <div class="stat"><b>10</b><span>scripted browser checks</span></div>
+    <div class="stat"><b>5</b><span>bugs with steps + screenshots</span></div>
+    <div class="stat"><b>10/10</b><span>pass on the retest</span></div>
+  </div>
+</div>
+
+<div class="cover py" id="c4">
+  <div class="top"><span class="badge">Python bug fix</span><span class="note">Sample on synthetic data</span></div>
+  <div class="hl">German Excel CSV?<br>Totals were wrong.</div>
+  <div class="term mono" style="font-size:22px">$ python before/monthly_totals.py fixtures/04_decimal_comma.csv<br><span class="r">TOTAL 2613.00 &nbsp;# no warning</span><br>$ python after/monthly_totals.py fixtures/04_decimal_comma.csv<br><span class="g">TOTAL 5790.25 &nbsp;&#10004; correct</span></div>
+  <div class="sub">BOM · Windows-1252 · semicolons · decimal commas</div>
+</div>
+
+<div class="cover da" id="c5">
+  <div class="top"><span class="badge">Merge + reconcile</span><span class="note">Sample on synthetic data</span></div>
+  <div class="hl">Orders, payments, CRM:<br>one clean workbook</div>
+  <div class="stats">
+    <div class="stat"><b>200</b><span>orders reconciled</span></div>
+    <div class="stat"><b>206/210</b><span>payments linked</span></div>
+    <div class="stat warn"><b>9</b><span>exceptions to decide</span></div>
+  </div>
+  <div class="sub">3 files · fixed matching rules · exact cents · rerun next month</div>
+</div>
+
+<div class="cover au" id="c6">
+  <div class="top"><span class="badge">Python automation</span><span class="note">Sample with a local test API</span></div>
+  <div class="hl">API to Excel,<br>every morning</div>
+  <div class="term mono" style="font-size:25px">run 1: <span class="g">120 new</span>, 0 duplicates<br><span class="dim">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1 retry after HTTP 429</span><br>run 2: <span class="g">8 new, 3 updated</span>, 0 duplicates<br><span class="dim">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rows in workbook: 128</span></div>
+  <div class="sub">REST API · incremental sync · retries · Task Scheduler</div>
+</div>
+
+<script>
+var n=(location.search.match(/c=(\d)/)||[])[1]||"1";
+document.getElementById("c"+n).classList.add("on");
+</script>
+</body></html>

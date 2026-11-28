@@ -1,0 +1,4 @@
+$ python before/monthly_totals.py fixtures/01_excel_csv_utf8_bom.csv
+Traceback (shortened to its last line):
+KeyError: 'date'
+exit code: 1

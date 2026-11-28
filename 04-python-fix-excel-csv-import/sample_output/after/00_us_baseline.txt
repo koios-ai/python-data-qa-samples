@@ -1,0 +1,11 @@
+$ python after/monthly_totals.py fixtures/00_us_baseline.csv --out sample_output/after/00_us_baseline.totals.csv
+month    category                  total
+2026-04  Office supplies           89.90
+2026-04  Rent                    1250.00
+2026-04  Software                  49.00
+2026-04  Travel                   312.40
+2026-05  Rent                    1250.00
+2026-05  Software                  49.00
+TOTAL                            3000.30
+rows used: 6, rejected: 0, empty lines skipped: 0; encoding utf-8, delimiter ',', decimal auto
+exit code: 0

@@ -1,0 +1,4 @@
+$ python before/monthly_totals.py fixtures/02_excel_de_cp1252.csv
+Traceback (shortened to its last line):
+UnicodeDecodeError: 'utf-8' codec can't decode byte 0xfc in position 57: invalid start byte
+exit code: 1

@@ -1,0 +1,10 @@
+Order export: original script vs fixed script (offline fake API,
+page size capped at 100, script requests 500 per page)
+
+Orders in the API:        250   EUR  31,811.38
+Original script CSV:      100   EUR  12,863.93   (1 API request)
+Fixed script CSV:         250   EUR  31,811.38   (3 API requests)
+Missing from original:    150   EUR  18,947.45   (ORD-10101 to ORD-10250)
+
+Retry check: one simulated HTTP 503 on request 2.
+Fixed script retried and exported 250 orders in 4 requests.

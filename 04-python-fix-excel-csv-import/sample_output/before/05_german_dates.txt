@@ -1,0 +1,9 @@
+$ python before/monthly_totals.py fixtures/05_german_dates.csv
+month    category                  total
+2026-03  Miete                   1250.00
+2026-04  Miete                   1250.00
+2026-07  Software                  49.00
+2026-11  Reisekosten              312.40
+2026-28  Bürobedarf                89.90
+TOTAL                            2951.30
+exit code: 0

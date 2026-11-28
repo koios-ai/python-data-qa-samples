@@ -1,0 +1,23 @@
+$ python after/monthly_totals.py fixtures/06_ambiguous_and_bad_rows.csv --out sample_output/after/06_ambiguous_and_bad_rows.totals.csv
+month    category                  total
+2026-04  Bürobedarf                42.50
+2026-04  Miete                   1250.00
+TOTAL                            1292.50
+INCOMPLETE: 2 row(s) rejected, not included above
+line 3: rejected: ambiguous amount '1.500': pass --decimal comma or --decimal dot | 2026-04-08,Hardware,1.500
+line 4: rejected: not an amount: 'n/a' | 2026-04-15,Software,n/a
+rows used: 2, rejected: 2, empty lines skipped: 2; encoding utf-8, delimiter ',', decimal auto
+output file not written (older copy removed): rows were rejected
+exit code: 1
+
+$ python after/monthly_totals.py fixtures/06_ambiguous_and_bad_rows.csv --decimal comma --out sample_output/after/06_ambiguous_and_bad_rows_decimal_comma.totals.csv
+month    category                  total
+2026-04  Bürobedarf                42.50
+2026-04  Hardware                1500.00
+2026-04  Miete                   1250.00
+TOTAL                            2792.50
+INCOMPLETE: 1 row(s) rejected, not included above
+line 4: rejected: not an amount: 'n/a' | 2026-04-15,Software,n/a
+rows used: 3, rejected: 1, empty lines skipped: 2; encoding utf-8, delimiter ',', decimal comma
+output file not written (older copy removed): rows were rejected
+exit code: 1

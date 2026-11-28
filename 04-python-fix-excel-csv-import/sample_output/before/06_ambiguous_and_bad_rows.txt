@@ -1,0 +1,6 @@
+$ python before/monthly_totals.py fixtures/06_ambiguous_and_bad_rows.csv
+month    category                  total
+2026-04  Hardware                   1.50
+2026-04  Miete                   1250.00
+TOTAL                            1251.50
+exit code: 0

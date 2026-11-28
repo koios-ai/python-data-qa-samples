@@ -1,0 +1,9 @@
+$ python before/monthly_totals.py fixtures/04_decimal_comma.csv
+month    category                  total
+2026-04  Bürobedarf                15.00
+2026-04  Miete                   1250.00
+2026-04  Software                  49.00
+2026-05  Miete                   1250.00
+2026-05  Software                  49.00
+TOTAL                            2613.00
+exit code: 0

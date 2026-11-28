@@ -1,0 +1,1202 @@
+[
+ {
+  "id": 1001,
+  "subject": "Change billing address",
+  "customer": "customer17@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": "Agent B",
+  "created_at": "2026-11-02T07:18:00Z",
+  "updated_at": "2026-11-02T08:45:00Z"
+ },
+ {
+  "id": 1002,
+  "subject": "Shipping label missing",
+  "customer": "customer24@example.com",
+  "status": "pending",
+  "priority": "low",
+  "assignee": "Agent C",
+  "created_at": "2026-11-02T07:43:00Z",
+  "updated_at": "2026-11-02T15:49:00Z"
+ },
+ {
+  "id": 1003,
+  "subject": "Shipping label missing",
+  "customer": "customer27@example.com",
+  "status": "solved",
+  "priority": "high",
+  "assignee": "Agent A",
+  "created_at": "2026-11-02T08:05:00Z",
+  "updated_at": "2026-11-02T11:32:00Z"
+ },
+ {
+  "id": 1004,
+  "subject": "Duplicate charge",
+  "customer": "customer17@example.com",
+  "status": "solved",
+  "priority": "high",
+  "assignee": "Agent A",
+  "created_at": "2026-11-02T08:21:00Z",
+  "updated_at": "2026-11-02T18:02:00Z"
+ },
+ {
+  "id": 1005,
+  "subject": "Invoice shows wrong total",
+  "customer": "customer24@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-02T08:53:00Z",
+  "updated_at": "2026-11-02T14:41:00Z"
+ },
+ {
+  "id": 1006,
+  "subject": "Shipping label missing",
+  "customer": "customer19@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": "Agent B",
+  "created_at": "2026-11-02T09:08:00Z",
+  "updated_at": "2026-11-02T12:34:00Z"
+ },
+ {
+  "id": 1007,
+  "subject": "Change billing address",
+  "customer": "customer13@example.com",
+  "status": "solved",
+  "priority": "high",
+  "assignee": "Agent A",
+  "created_at": "2026-11-02T09:50:00Z",
+  "updated_at": "2026-11-02T16:04:00Z"
+ },
+ {
+  "id": 1008,
+  "subject": "Password reset email not received",
+  "customer": "customer39@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": "Agent C",
+  "created_at": "2026-11-02T10:15:00Z",
+  "updated_at": "2026-11-02T16:30:00Z"
+ },
+ {
+  "id": 1009,
+  "subject": "Invoice shows wrong total",
+  "customer": "customer33@example.com",
+  "status": "solved",
+  "priority": "high",
+  "assignee": "Agent B",
+  "created_at": "2026-11-02T10:38:00Z",
+  "updated_at": "2026-11-02T12:45:00Z"
+ },
+ {
+  "id": 1010,
+  "subject": "Order stuck in processing",
+  "customer": "customer13@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-02T10:48:00Z",
+  "updated_at": "2026-11-02T15:27:00Z"
+ },
+ {
+  "id": 1011,
+  "subject": "Shipping label missing",
+  "customer": "customer34@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-02T11:14:00Z",
+  "updated_at": "2026-11-02T14:53:00Z"
+ },
+ {
+  "id": 1012,
+  "subject": "Duplicate charge",
+  "customer": "customer40@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": "Agent C",
+  "created_at": "2026-11-02T11:35:00Z",
+  "updated_at": "2026-11-02T17:20:00Z"
+ },
+ {
+  "id": 1013,
+  "subject": "App crashes on upload",
+  "customer": "customer19@example.com",
+  "status": "open",
+  "priority": "urgent",
+  "assignee": null,
+  "created_at": "2026-11-02T12:12:00Z",
+  "updated_at": "2026-11-02T21:17:00Z"
+ },
+ {
+  "id": 1014,
+  "subject": "App crashes on upload",
+  "customer": "customer39@example.com",
+  "status": "closed",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-02T12:26:00Z",
+  "updated_at": "2026-11-02T15:40:00Z"
+ },
+ {
+  "id": 1015,
+  "subject": "Invoice shows wrong total",
+  "customer": "customer39@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-02T13:04:00Z",
+  "updated_at": "2026-11-02T17:20:00Z"
+ },
+ {
+  "id": 1016,
+  "subject": "Duplicate charge",
+  "customer": "customer28@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-02T13:27:00Z",
+  "updated_at": "2026-11-02T14:50:00Z"
+ },
+ {
+  "id": 1017,
+  "subject": "Shipping label missing",
+  "customer": "customer18@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-02T13:42:00Z",
+  "updated_at": "2026-11-02T17:03:00Z"
+ },
+ {
+  "id": 1018,
+  "subject": "Duplicate charge",
+  "customer": "customer08@example.com",
+  "status": "open",
+  "priority": "high",
+  "assignee": "Agent C",
+  "created_at": "2026-11-02T14:05:00Z",
+  "updated_at": "2026-11-02T14:32:00Z"
+ },
+ {
+  "id": 1019,
+  "subject": "Duplicate charge",
+  "customer": "customer29@example.com",
+  "status": "pending",
+  "priority": "high",
+  "assignee": "Agent C",
+  "created_at": "2026-11-02T14:36:00Z",
+  "updated_at": "2026-11-02T19:03:00Z"
+ },
+ {
+  "id": 1020,
+  "subject": "Feature question: bulk edit",
+  "customer": "customer32@example.com",
+  "status": "open",
+  "priority": "high",
+  "assignee": null,
+  "created_at": "2026-11-02T15:08:00Z",
+  "updated_at": "2026-11-02T22:24:00Z"
+ },
+ {
+  "id": 1021,
+  "subject": "Export to CSV fails",
+  "customer": "customer25@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-02T15:35:00Z",
+  "updated_at": "2026-11-03T00:03:00Z"
+ },
+ {
+  "id": 1022,
+  "subject": "Slow dashboard",
+  "customer": "customer11@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": "Agent C",
+  "created_at": "2026-11-02T15:55:00Z",
+  "updated_at": "2026-11-02T22:15:00Z"
+ },
+ {
+  "id": 1023,
+  "subject": "Change billing address",
+  "customer": "customer11@example.com",
+  "status": "open",
+  "priority": "high",
+  "assignee": "Agent A",
+  "created_at": "2026-11-02T16:20:00Z",
+  "updated_at": "2026-11-02T23:12:00Z"
+ },
+ {
+  "id": 1024,
+  "subject": "Cannot log in",
+  "customer": "customer12@example.com",
+  "status": "open",
+  "priority": "high",
+  "assignee": "Agent A",
+  "created_at": "2026-11-02T16:54:00Z",
+  "updated_at": "2026-11-03T00:39:00Z"
+ },
+ {
+  "id": 1025,
+  "subject": "Change billing address",
+  "customer": "customer38@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-03T07:11:00Z",
+  "updated_at": "2026-11-03T13:26:00Z"
+ },
+ {
+  "id": 1026,
+  "subject": "App crashes on upload",
+  "customer": "customer34@example.com",
+  "status": "pending",
+  "priority": "low",
+  "assignee": null,
+  "created_at": "2026-11-03T07:33:00Z",
+  "updated_at": "2026-11-03T07:53:00Z"
+ },
+ {
+  "id": 1027,
+  "subject": "Refund request",
+  "customer": "customer24@example.com",
+  "status": "open",
+  "priority": "urgent",
+  "assignee": "Agent B",
+  "created_at": "2026-11-03T07:57:00Z",
+  "updated_at": "2026-11-03T09:44:00Z"
+ },
+ {
+  "id": 1028,
+  "subject": "Export to CSV fails",
+  "customer": "customer03@example.com",
+  "status": "solved",
+  "priority": "urgent",
+  "assignee": "Agent A",
+  "created_at": "2026-11-03T08:34:00Z",
+  "updated_at": "2026-11-03T14:04:00Z"
+ },
+ {
+  "id": 1029,
+  "subject": "Slow dashboard",
+  "customer": "customer31@example.com",
+  "status": "pending",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-03T08:43:00Z",
+  "updated_at": "2026-11-03T09:34:00Z"
+ },
+ {
+  "id": 1030,
+  "subject": "Feature question: bulk edit",
+  "customer": "customer06@example.com",
+  "status": "open",
+  "priority": "high",
+  "assignee": "Agent C",
+  "created_at": "2026-11-03T09:22:00Z",
+  "updated_at": "2026-11-03T11:37:00Z"
+ },
+ {
+  "id": 1031,
+  "subject": "Change billing address",
+  "customer": "customer02@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": "Agent B",
+  "created_at": "2026-11-03T09:50:00Z",
+  "updated_at": "2026-11-03T17:37:00Z"
+ },
+ {
+  "id": 1032,
+  "subject": "Change billing address",
+  "customer": "customer29@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-03T10:09:00Z",
+  "updated_at": "2026-11-03T18:24:00Z"
+ },
+ {
+  "id": 1033,
+  "subject": "Order stuck in processing",
+  "customer": "customer24@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-03T10:38:00Z",
+  "updated_at": "2026-11-03T11:48:00Z"
+ },
+ {
+  "id": 1034,
+  "subject": "Order stuck in processing",
+  "customer": "customer18@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-03T10:47:00Z",
+  "updated_at": "2026-11-03T19:26:00Z"
+ },
+ {
+  "id": 1035,
+  "subject": "Cannot log in",
+  "customer": "customer06@example.com",
+  "status": "open",
+  "priority": "high",
+  "assignee": "Agent B",
+  "created_at": "2026-11-03T11:24:00Z",
+  "updated_at": "2026-11-03T17:49:00Z"
+ },
+ {
+  "id": 1036,
+  "subject": "Shipping label missing",
+  "customer": "customer12@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-03T11:52:00Z",
+  "updated_at": "2026-11-03T12:30:00Z"
+ },
+ {
+  "id": 1037,
+  "subject": "Shipping label missing",
+  "customer": "customer28@example.com",
+  "status": "pending",
+  "priority": "low",
+  "assignee": "Agent B",
+  "created_at": "2026-11-03T12:01:00Z",
+  "updated_at": "2026-11-03T15:40:00Z"
+ },
+ {
+  "id": 1038,
+  "subject": "Duplicate charge",
+  "customer": "customer09@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-03T12:28:00Z",
+  "updated_at": "2026-11-03T19:22:00Z"
+ },
+ {
+  "id": 1039,
+  "subject": "Refund request",
+  "customer": "customer34@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": "Agent B",
+  "created_at": "2026-11-03T12:54:00Z",
+  "updated_at": "2026-11-03T14:14:00Z"
+ },
+ {
+  "id": 1040,
+  "subject": "Shipping label missing",
+  "customer": "customer10@example.com",
+  "status": "solved",
+  "priority": "high",
+  "assignee": null,
+  "created_at": "2026-11-03T13:20:00Z",
+  "updated_at": "2026-11-03T18:13:00Z"
+ },
+ {
+  "id": 1041,
+  "subject": "Shipping label missing",
+  "customer": "customer37@example.com",
+  "status": "closed",
+  "priority": "low",
+  "assignee": null,
+  "created_at": "2026-11-03T13:47:00Z",
+  "updated_at": "2026-11-03T17:38:00Z"
+ },
+ {
+  "id": 1042,
+  "subject": "Password reset email not received",
+  "customer": "customer36@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": null,
+  "created_at": "2026-11-03T14:10:00Z",
+  "updated_at": "2026-11-03T19:39:00Z"
+ },
+ {
+  "id": 1043,
+  "subject": "App crashes on upload",
+  "customer": "customer34@example.com",
+  "status": "pending",
+  "priority": "low",
+  "assignee": null,
+  "created_at": "2026-11-03T14:36:00Z",
+  "updated_at": "2026-11-03T20:14:00Z"
+ },
+ {
+  "id": 1044,
+  "subject": "Slow dashboard",
+  "customer": "customer09@example.com",
+  "status": "closed",
+  "priority": "normal",
+  "assignee": "Agent C",
+  "created_at": "2026-11-03T15:11:00Z",
+  "updated_at": "2026-11-04T00:40:00Z"
+ },
+ {
+  "id": 1045,
+  "subject": "Export to CSV fails",
+  "customer": "customer11@example.com",
+  "status": "closed",
+  "priority": "urgent",
+  "assignee": "Agent B",
+  "created_at": "2026-11-03T15:28:00Z",
+  "updated_at": "2026-11-03T18:42:00Z"
+ },
+ {
+  "id": 1046,
+  "subject": "Cannot log in",
+  "customer": "customer01@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-03T15:57:00Z",
+  "updated_at": "2026-11-03T17:18:00Z"
+ },
+ {
+  "id": 1047,
+  "subject": "Invoice shows wrong total",
+  "customer": "customer24@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-03T16:13:00Z",
+  "updated_at": "2026-11-04T01:31:00Z"
+ },
+ {
+  "id": 1048,
+  "subject": "App crashes on upload",
+  "customer": "customer15@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-03T16:52:00Z",
+  "updated_at": "2026-11-03T20:47:00Z"
+ },
+ {
+  "id": 1049,
+  "subject": "Shipping label missing",
+  "customer": "customer37@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": null,
+  "created_at": "2026-11-04T07:15:00Z",
+  "updated_at": "2026-11-04T08:39:00Z"
+ },
+ {
+  "id": 1050,
+  "subject": "Shipping label missing",
+  "customer": "customer12@example.com",
+  "status": "open",
+  "priority": "urgent",
+  "assignee": "Agent A",
+  "created_at": "2026-11-04T07:28:00Z",
+  "updated_at": "2026-11-04T09:27:00Z"
+ },
+ {
+  "id": 1051,
+  "subject": "Order stuck in processing",
+  "customer": "customer29@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-04T08:03:00Z",
+  "updated_at": "2026-11-04T13:01:00Z"
+ },
+ {
+  "id": 1052,
+  "subject": "Order stuck in processing",
+  "customer": "customer34@example.com",
+  "status": "closed",
+  "priority": "urgent",
+  "assignee": "Agent C",
+  "created_at": "2026-11-04T08:23:00Z",
+  "updated_at": "2026-11-04T08:41:00Z"
+ },
+ {
+  "id": 1053,
+  "subject": "Feature question: bulk edit",
+  "customer": "customer39@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": "Agent C",
+  "created_at": "2026-11-04T08:56:00Z",
+  "updated_at": "2026-11-04T10:36:00Z"
+ },
+ {
+  "id": 1054,
+  "subject": "Password reset email not received",
+  "customer": "customer02@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-04T09:16:00Z",
+  "updated_at": "2026-11-04T11:20:00Z"
+ },
+ {
+  "id": 1055,
+  "subject": "Export to CSV fails",
+  "customer": "customer02@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-04T09:31:00Z",
+  "updated_at": "2026-11-04T15:28:00Z"
+ },
+ {
+  "id": 1056,
+  "subject": "Change billing address",
+  "customer": "customer17@example.com",
+  "status": "open",
+  "priority": "urgent",
+  "assignee": "Agent C",
+  "created_at": "2026-11-04T10:10:00Z",
+  "updated_at": "2026-11-04T10:17:00Z"
+ },
+ {
+  "id": 1057,
+  "subject": "Export to CSV fails",
+  "customer": "customer27@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": "Agent B",
+  "created_at": "2026-11-04T10:27:00Z",
+  "updated_at": "2026-11-04T12:47:00Z"
+ },
+ {
+  "id": 1058,
+  "subject": "Feature question: bulk edit",
+  "customer": "customer34@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": "Agent C",
+  "created_at": "2026-11-04T10:57:00Z",
+  "updated_at": "2026-11-04T18:21:00Z"
+ },
+ {
+  "id": 1059,
+  "subject": "Order stuck in processing",
+  "customer": "customer03@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-04T11:18:00Z",
+  "updated_at": "2026-11-04T13:43:00Z"
+ },
+ {
+  "id": 1060,
+  "subject": "Invoice shows wrong total",
+  "customer": "customer01@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-04T11:40:00Z",
+  "updated_at": "2026-11-04T21:34:00Z"
+ },
+ {
+  "id": 1061,
+  "subject": "Change billing address",
+  "customer": "customer32@example.com",
+  "status": "solved",
+  "priority": "high",
+  "assignee": null,
+  "created_at": "2026-11-04T12:04:00Z",
+  "updated_at": "2026-11-04T18:51:00Z"
+ },
+ {
+  "id": 1062,
+  "subject": "Export to CSV fails",
+  "customer": "customer30@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-04T12:31:00Z",
+  "updated_at": "2026-11-04T19:13:00Z"
+ },
+ {
+  "id": 1063,
+  "subject": "Export to CSV fails",
+  "customer": "customer19@example.com",
+  "status": "pending",
+  "priority": "high",
+  "assignee": "Agent C",
+  "created_at": "2026-11-04T12:58:00Z",
+  "updated_at": "2026-11-04T18:30:00Z"
+ },
+ {
+  "id": 1064,
+  "subject": "Order stuck in processing",
+  "customer": "customer12@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-04T13:22:00Z",
+  "updated_at": "2026-11-04T13:32:00Z"
+ },
+ {
+  "id": 1065,
+  "subject": "Password reset email not received",
+  "customer": "customer25@example.com",
+  "status": "pending",
+  "priority": "low",
+  "assignee": "Agent B",
+  "created_at": "2026-11-04T14:00:00Z",
+  "updated_at": "2026-11-04T15:36:00Z"
+ },
+ {
+  "id": 1066,
+  "subject": "Duplicate charge",
+  "customer": "customer34@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": "Agent C",
+  "created_at": "2026-11-04T14:21:00Z",
+  "updated_at": "2026-11-04T15:17:00Z"
+ },
+ {
+  "id": 1067,
+  "subject": "Order stuck in processing",
+  "customer": "customer05@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-04T14:48:00Z",
+  "updated_at": "2026-11-04T21:32:00Z"
+ },
+ {
+  "id": 1068,
+  "subject": "Duplicate charge",
+  "customer": "customer33@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-04T14:58:00Z",
+  "updated_at": "2026-11-04T17:41:00Z"
+ },
+ {
+  "id": 1069,
+  "subject": "Refund request",
+  "customer": "customer22@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-04T15:23:00Z",
+  "updated_at": "2026-11-04T19:09:00Z"
+ },
+ {
+  "id": 1070,
+  "subject": "Slow dashboard",
+  "customer": "customer09@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-04T15:50:00Z",
+  "updated_at": "2026-11-04T19:45:00Z"
+ },
+ {
+  "id": 1071,
+  "subject": "Change billing address",
+  "customer": "customer13@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-04T16:29:00Z",
+  "updated_at": "2026-11-04T18:53:00Z"
+ },
+ {
+  "id": 1072,
+  "subject": "Invoice shows wrong total",
+  "customer": "customer18@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-04T16:45:00Z",
+  "updated_at": "2026-11-04T21:19:00Z"
+ },
+ {
+  "id": 1073,
+  "subject": "Refund request",
+  "customer": "customer04@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-05T07:15:00Z",
+  "updated_at": "2026-11-05T15:06:00Z"
+ },
+ {
+  "id": 1074,
+  "subject": "Invoice shows wrong total",
+  "customer": "customer24@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": "Agent C",
+  "created_at": "2026-11-05T07:37:00Z",
+  "updated_at": "2026-11-05T13:26:00Z"
+ },
+ {
+  "id": 1075,
+  "subject": "Cannot log in",
+  "customer": "customer35@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": null,
+  "created_at": "2026-11-05T08:05:00Z",
+  "updated_at": "2026-11-05T15:04:00Z"
+ },
+ {
+  "id": 1076,
+  "subject": "Export to CSV fails",
+  "customer": "customer36@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-05T08:26:00Z",
+  "updated_at": "2026-11-05T08:43:00Z"
+ },
+ {
+  "id": 1077,
+  "subject": "App crashes on upload",
+  "customer": "customer13@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": null,
+  "created_at": "2026-11-05T08:55:00Z",
+  "updated_at": "2026-11-05T11:03:00Z"
+ },
+ {
+  "id": 1078,
+  "subject": "Duplicate charge",
+  "customer": "customer23@example.com",
+  "status": "open",
+  "priority": "high",
+  "assignee": "Agent C",
+  "created_at": "2026-11-05T09:15:00Z",
+  "updated_at": "2026-11-05T13:41:00Z"
+ },
+ {
+  "id": 1079,
+  "subject": "Shipping label missing",
+  "customer": "customer03@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-05T09:44:00Z",
+  "updated_at": "2026-11-05T19:18:00Z"
+ },
+ {
+  "id": 1080,
+  "subject": "Duplicate charge",
+  "customer": "customer35@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-05T10:11:00Z",
+  "updated_at": "2026-11-05T18:43:00Z"
+ },
+ {
+  "id": 1081,
+  "subject": "Password reset email not received",
+  "customer": "customer37@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-05T10:30:00Z",
+  "updated_at": "2026-11-05T10:49:00Z"
+ },
+ {
+  "id": 1082,
+  "subject": "Order stuck in processing",
+  "customer": "customer20@example.com",
+  "status": "closed",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-05T10:53:00Z",
+  "updated_at": "2026-11-05T11:57:00Z"
+ },
+ {
+  "id": 1083,
+  "subject": "Invoice shows wrong total",
+  "customer": "customer23@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": "Agent C",
+  "created_at": "2026-11-05T11:15:00Z",
+  "updated_at": "2026-11-05T11:22:00Z"
+ },
+ {
+  "id": 1084,
+  "subject": "Slow dashboard",
+  "customer": "customer15@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": "Agent C",
+  "created_at": "2026-11-05T11:40:00Z",
+  "updated_at": "2026-11-05T19:53:00Z"
+ },
+ {
+  "id": 1085,
+  "subject": "App crashes on upload",
+  "customer": "customer04@example.com",
+  "status": "solved",
+  "priority": "high",
+  "assignee": "Agent B",
+  "created_at": "2026-11-05T12:03:00Z",
+  "updated_at": "2026-11-05T13:37:00Z"
+ },
+ {
+  "id": 1086,
+  "subject": "Order stuck in processing",
+  "customer": "customer15@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": null,
+  "created_at": "2026-11-05T12:44:00Z",
+  "updated_at": "2026-11-05T20:18:00Z"
+ },
+ {
+  "id": 1087,
+  "subject": "Duplicate charge",
+  "customer": "customer17@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": "Agent C",
+  "created_at": "2026-11-05T13:10:00Z",
+  "updated_at": "2026-11-05T21:50:00Z"
+ },
+ {
+  "id": 1088,
+  "subject": "Shipping label missing",
+  "customer": "customer24@example.com",
+  "status": "open",
+  "priority": "high",
+  "assignee": null,
+  "created_at": "2026-11-05T13:24:00Z",
+  "updated_at": "2026-11-05T20:45:00Z"
+ },
+ {
+  "id": 1089,
+  "subject": "Order stuck in processing",
+  "customer": "customer04@example.com",
+  "status": "solved",
+  "priority": "high",
+  "assignee": "Agent C",
+  "created_at": "2026-11-05T14:00:00Z",
+  "updated_at": "2026-11-05T16:51:00Z"
+ },
+ {
+  "id": 1090,
+  "subject": "Invoice shows wrong total",
+  "customer": "customer08@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-05T14:21:00Z",
+  "updated_at": "2026-11-05T15:24:00Z"
+ },
+ {
+  "id": 1091,
+  "subject": "Export to CSV fails",
+  "customer": "customer17@example.com",
+  "status": "pending",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-05T14:47:00Z",
+  "updated_at": "2026-11-05T16:24:00Z"
+ },
+ {
+  "id": 1092,
+  "subject": "Refund request",
+  "customer": "customer25@example.com",
+  "status": "pending",
+  "priority": "high",
+  "assignee": "Agent A",
+  "created_at": "2026-11-05T15:03:00Z",
+  "updated_at": "2026-11-05T20:24:00Z"
+ },
+ {
+  "id": 1093,
+  "subject": "Change billing address",
+  "customer": "customer29@example.com",
+  "status": "closed",
+  "priority": "normal",
+  "assignee": "Agent C",
+  "created_at": "2026-11-05T15:23:00Z",
+  "updated_at": "2026-11-05T20:17:00Z"
+ },
+ {
+  "id": 1094,
+  "subject": "Cannot log in",
+  "customer": "customer33@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-05T15:52:00Z",
+  "updated_at": "2026-11-05T16:12:00Z"
+ },
+ {
+  "id": 1095,
+  "subject": "Slow dashboard",
+  "customer": "customer01@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-05T16:17:00Z",
+  "updated_at": "2026-11-05T21:23:00Z"
+ },
+ {
+  "id": 1096,
+  "subject": "Cannot log in",
+  "customer": "customer26@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-05T16:52:00Z",
+  "updated_at": "2026-11-05T18:58:00Z"
+ },
+ {
+  "id": 1097,
+  "subject": "Export to CSV fails",
+  "customer": "customer09@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-06T07:02:00Z",
+  "updated_at": "2026-11-06T11:49:00Z"
+ },
+ {
+  "id": 1098,
+  "subject": "App crashes on upload",
+  "customer": "customer31@example.com",
+  "status": "solved",
+  "priority": "high",
+  "assignee": null,
+  "created_at": "2026-11-06T07:31:00Z",
+  "updated_at": "2026-11-06T13:11:00Z"
+ },
+ {
+  "id": 1099,
+  "subject": "Feature question: bulk edit",
+  "customer": "customer30@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-06T08:04:00Z",
+  "updated_at": "2026-11-06T13:39:00Z"
+ },
+ {
+  "id": 1100,
+  "subject": "App crashes on upload",
+  "customer": "customer15@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-06T08:22:00Z",
+  "updated_at": "2026-11-06T10:49:00Z"
+ },
+ {
+  "id": 1101,
+  "subject": "Feature question: bulk edit",
+  "customer": "customer39@example.com",
+  "status": "open",
+  "priority": "high",
+  "assignee": "Agent B",
+  "created_at": "2026-11-06T08:58:00Z",
+  "updated_at": "2026-11-06T13:44:00Z"
+ },
+ {
+  "id": 1102,
+  "subject": "Password reset email not received",
+  "customer": "customer26@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-06T09:05:00Z",
+  "updated_at": "2026-11-06T16:06:00Z"
+ },
+ {
+  "id": 1103,
+  "subject": "Change billing address",
+  "customer": "customer17@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": "Agent C",
+  "created_at": "2026-11-06T09:40:00Z",
+  "updated_at": "2026-11-06T15:57:00Z"
+ },
+ {
+  "id": 1104,
+  "subject": "Shipping label missing",
+  "customer": "customer38@example.com",
+  "status": "pending",
+  "priority": "high",
+  "assignee": "Agent A",
+  "created_at": "2026-11-06T10:06:00Z",
+  "updated_at": "2026-11-06T19:08:00Z"
+ },
+ {
+  "id": 1105,
+  "subject": "Order stuck in processing",
+  "customer": "customer19@example.com",
+  "status": "solved",
+  "priority": "urgent",
+  "assignee": null,
+  "created_at": "2026-11-06T10:33:00Z",
+  "updated_at": "2026-11-06T13:42:00Z"
+ },
+ {
+  "id": 1106,
+  "subject": "Change billing address",
+  "customer": "customer37@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-06T10:52:00Z",
+  "updated_at": "2026-11-06T12:43:00Z"
+ },
+ {
+  "id": 1107,
+  "subject": "Invoice shows wrong total",
+  "customer": "customer30@example.com",
+  "status": "pending",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-06T11:24:00Z",
+  "updated_at": "2026-11-06T17:04:00Z"
+ },
+ {
+  "id": 1108,
+  "subject": "Change billing address",
+  "customer": "customer28@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-06T11:38:00Z",
+  "updated_at": "2026-11-06T12:49:00Z"
+ },
+ {
+  "id": 1109,
+  "subject": "Refund request",
+  "customer": "customer24@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": null,
+  "created_at": "2026-11-06T12:16:00Z",
+  "updated_at": "2026-11-06T21:20:00Z"
+ },
+ {
+  "id": 1110,
+  "subject": "App crashes on upload",
+  "customer": "customer38@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-06T12:42:00Z",
+  "updated_at": "2026-11-06T13:59:00Z"
+ },
+ {
+  "id": 1111,
+  "subject": "Feature question: bulk edit",
+  "customer": "customer35@example.com",
+  "status": "open",
+  "priority": "high",
+  "assignee": "Agent C",
+  "created_at": "2026-11-06T13:01:00Z",
+  "updated_at": "2026-11-06T17:04:00Z"
+ },
+ {
+  "id": 1112,
+  "subject": "Shipping label missing",
+  "customer": "customer01@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-06T13:27:00Z",
+  "updated_at": "2026-11-06T19:41:00Z"
+ },
+ {
+  "id": 1113,
+  "subject": "Change billing address",
+  "customer": "customer23@example.com",
+  "status": "open",
+  "priority": "low",
+  "assignee": "Agent B",
+  "created_at": "2026-11-06T13:49:00Z",
+  "updated_at": "2026-11-06T16:53:00Z"
+ },
+ {
+  "id": 1114,
+  "subject": "Cannot log in",
+  "customer": "customer31@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": null,
+  "created_at": "2026-11-06T14:05:00Z",
+  "updated_at": "2026-11-06T14:55:00Z"
+ },
+ {
+  "id": 1115,
+  "subject": "Change billing address",
+  "customer": "customer13@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-06T14:45:00Z",
+  "updated_at": "2026-11-06T20:24:00Z"
+ },
+ {
+  "id": 1116,
+  "subject": "Cannot log in",
+  "customer": "customer15@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": "Agent B",
+  "created_at": "2026-11-06T14:58:00Z",
+  "updated_at": "2026-11-06T18:39:00Z"
+ },
+ {
+  "id": 1117,
+  "subject": "Refund request",
+  "customer": "customer10@example.com",
+  "status": "pending",
+  "priority": "urgent",
+  "assignee": "Agent C",
+  "created_at": "2026-11-06T15:31:00Z",
+  "updated_at": "2026-11-06T23:42:00Z"
+ },
+ {
+  "id": 1118,
+  "subject": "Cannot log in",
+  "customer": "customer33@example.com",
+  "status": "open",
+  "priority": "normal",
+  "assignee": null,
+  "created_at": "2026-11-06T15:51:00Z",
+  "updated_at": "2026-11-07T01:31:00Z"
+ },
+ {
+  "id": 1119,
+  "subject": "Slow dashboard",
+  "customer": "customer28@example.com",
+  "status": "solved",
+  "priority": "low",
+  "assignee": "Agent A",
+  "created_at": "2026-11-06T16:26:00Z",
+  "updated_at": "2026-11-06T17:18:00Z"
+ },
+ {
+  "id": 1120,
+  "subject": "Slow dashboard",
+  "customer": "customer39@example.com",
+  "status": "solved",
+  "priority": "normal",
+  "assignee": "Agent A",
+  "created_at": "2026-11-06T16:37:00Z",
+  "updated_at": "2026-11-06T18:43:00Z"
+ }
+]

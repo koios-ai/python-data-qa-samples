@@ -1,0 +1,9 @@
+$ python after/monthly_totals.py fixtures/03_semicolon_utf8.csv --out sample_output/after/03_semicolon_utf8.totals.csv
+month    category                  total
+2026-04  Miete                   1250.00
+2026-04  Reisekosten              178.60
+2026-04  Software                  49.00
+2026-05  Miete                   1250.00
+TOTAL                            2727.60
+rows used: 4, rejected: 0, empty lines skipped: 0; encoding utf-8, delimiter ';', decimal auto
+exit code: 0

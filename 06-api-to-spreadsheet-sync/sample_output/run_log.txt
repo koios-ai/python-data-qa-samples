@@ -1,0 +1,25 @@
+Summary
+run 1: 120 new, 0 updated, 0 unchanged, 0 duplicates | retries: 1 after HTTP 429 | pages: 3, records fetched: 120 | rows in workbook: 120
+run 2: 8 new, 3 updated, 1 unchanged, 0 duplicates | retries: none | pages: 1, records fetched: 12 | rows in workbook: 128
+run 3: 0 new, 0 updated, 1 unchanged, 0 duplicates | retries: none | pages: 1, records fetched: 1 | rows in workbook: 128
+
+Log
+--- run 1: first sync, empty workbook
+INFO sync start: full sync
+INFO page 1: 50 record(s)
+WARNING HTTP 429 on /api/v1/tickets?page=2&per_page=50, retry 1/4 in 1.0s
+INFO page 2: 50 record(s)
+INFO page 3: 20 record(s)
+INFO saved tickets.xlsx
+INFO done: 120 new, 0 updated, 0 unchanged, 0 duplicates | retries: 1 after HTTP 429 | pages: 3, records fetched: 120 | rows in workbook: 120
+--- run 2: 8 new and 3 changed tickets
+INFO sync start: changes since 2026-11-07T01:31:00Z
+INFO page 1: 12 record(s)
+INFO updated in place: IDs 1005, 1043, 1078
+INFO saved tickets.xlsx
+INFO done: 8 new, 3 updated, 1 unchanged, 0 duplicates | retries: none | pages: 1, records fetched: 12 | rows in workbook: 128
+--- run 3: no changes
+INFO sync start: changes since 2026-11-07T07:50:00Z
+INFO page 1: 1 record(s)
+INFO no changes; tickets.xlsx left untouched
+INFO done: 0 new, 0 updated, 1 unchanged, 0 duplicates | retries: none | pages: 1, records fetched: 1 | rows in workbook: 128

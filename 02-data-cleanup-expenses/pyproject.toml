@@ -1,0 +1,6 @@
+# Test settings for this sample only, so it runs the same inside or outside
+# the parent repository.
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"

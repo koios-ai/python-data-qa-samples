@@ -1,0 +1,12 @@
+$ python after/monthly_totals.py fixtures/02_excel_de_cp1252.csv --out sample_output/after/02_excel_de_cp1252.totals.csv
+month    category                  total
+2026-04  Bürobedarf                89.90
+2026-04  Hardware                2480.00
+2026-04  Miete                   1250.00
+2026-04  Reisekosten              312.40
+2026-04  Software                  49.00
+2026-05  Bürobedarf               230.15
+2026-05  Miete                   1250.00
+TOTAL                            5661.45
+rows used: 7, rejected: 0, empty lines skipped: 0; encoding cp1252, delimiter ';', decimal auto
+exit code: 0

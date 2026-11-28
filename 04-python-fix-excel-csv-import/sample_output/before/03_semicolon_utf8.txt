@@ -1,0 +1,4 @@
+$ python before/monthly_totals.py fixtures/03_semicolon_utf8.csv
+Traceback (shortened to its last line):
+KeyError: 'amount'
+exit code: 1

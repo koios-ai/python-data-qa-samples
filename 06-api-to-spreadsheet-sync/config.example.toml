@@ -1,0 +1,16 @@
+# Example config for sync.py. Paths are relative to this file.
+# The API token is NOT stored here: token_env names the environment variable that holds it.
+# sync.py refuses to start if a token, password or secret appears in this file.
+
+[api]
+base_url = "http://127.0.0.1:8765/api/v1"   # the fake API from fake_api.py
+token_env = "TICKETS_API_TOKEN"
+page_size = 50
+timeout_seconds = 20
+max_retries = 4          # retries on HTTP 429/5xx and network errors
+backoff_seconds = 1      # 1s, 2s, 4s, 8s ... when the server sends no Retry-After
+max_wait_seconds = 60    # upper limit for any single wait, including Retry-After
+
+[output]
+workbook = "output/tickets.xlsx"
+state_file = "output/sync_state.json"

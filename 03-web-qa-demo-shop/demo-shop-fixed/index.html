@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fernbrook Demo Shop · house plants</title>
+<!-- Fixed copy of the synthetic demo shop: the five reported bugs are fixed (retest target). -->
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{font-family:"Segoe UI",Arial,sans-serif;color:#1d2a22;background:#f6f8f5;overflow-x:hidden}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;background:#fff;border-bottom:1px solid #e3e8e2}
+  .logo{font-weight:800;font-size:22px;color:#1f6b45;letter-spacing:-.3px}
+  .demo{font-size:12px;background:#fff4d6;color:#7a5b00;padding:4px 10px;border-radius:99px}
+  main{max-width:1080px;margin:0 auto;padding:28px 24px 40px}
+  h1{font-size:30px;margin-bottom:6px}
+  .lead{color:#56645b;margin-bottom:20px}
+  #search{width:100%;max-width:360px;padding:10px 14px;border:1px solid #cdd6cf;border-radius:10px;font-size:15px;margin-bottom:22px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+  .card{background:#fff;border-radius:14px;padding:16px;border:1px solid #e3e8e2}
+  .pic{height:120px;border-radius:10px;margin-bottom:12px;display:grid;place-items:center;font-size:44px}
+  .card h3{font-size:17px}
+  .price{color:#1f6b45;font-weight:700;margin:4px 0 12px}
+  button{font:inherit;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+  .add{background:#1f6b45;color:#fff;width:100%}
+  .row{display:grid;grid-template-columns:1.4fr 1fr;gap:22px;margin-top:30px}
+  .panel{background:#fff;border-radius:14px;padding:20px;border:1px solid #e3e8e2;position:relative;overflow:hidden}
+  .panel h2{font-size:19px;margin-bottom:12px}
+  .line{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #e3e8e2}
+  .line input{width:56px;padding:6px;border:1px solid #cdd6cf;border-radius:8px}
+  .total{display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin:14px 0}
+  #checkout{background:#e8742b;color:#fff;font-weight:700;width:100%}
+  #news input{width:100%;padding:10px 12px;border:1px solid #cdd6cf;border-radius:10px;margin:8px 0}
+  #news button{background:#1d2a22;color:#fff;width:100%}
+  #msg{margin-top:10px;font-size:14px;color:#1f6b45;min-height:20px}
+  footer{max-width:1080px;margin:0 auto;padding:0 24px 40px;color:#56645b;font-size:14px;display:flex;gap:18px}
+  footer a{color:#1f6b45}
+  @media (max-width:600px){
+    header{padding:14px 16px}
+    main{padding:20px 16px}
+    .row{grid-template-columns:1fr}
+    /* Fix (check C9): the seeded min-width rule is removed, the button keeps width:100%. */
+  }
+</style>
+</head>
+<body>
+<header><span class="logo">Fernbrook Demo Shop</span><span class="demo">Synthetic data · fixed copy</span></header>
+<main>
+  <h1>Easy-care house plants</h1>
+  <p class="lead">Delivered in recyclable pots across the EU.</p>
+  <input id="search" placeholder="Search plants" aria-label="Search plants">
+  <div class="grid" id="grid"></div>
+  <div class="row">
+    <section class="panel" id="cart">
+      <h2>Your basket</h2>
+      <div id="lines"><p class="lead" id="empty">Your basket is empty.</p></div>
+      <div class="total"><span>Total</span><span id="total">€0.00</span></div>
+      <button id="checkout">Go to checkout</button>
+    </section>
+    <section class="panel" id="news">
+      <h2>Plant care tips, monthly</h2>
+      <label for="email">Email address</label>
+      <input id="email" type="text" placeholder="you@example.com">
+      <button id="subscribe">Subscribe</button>
+      <p id="msg" role="status"></p>
+    </section>
+  </div>
+</main>
+<footer><a href="faq.html">FAQ</a><a href="shipping.html">Shipping &amp; returns</a><span>© Fernbrook Demo Shop</span></footer>
+<script>
+const products=[
+  {id:"monstera",name:"Monstera deliciosa",price:24,leaf:"#2f8f5b",bg:"#e3f1e7"},
+  {id:"snake",name:"Snake plant",price:18,leaf:"#5f8a2e",bg:"#eef3e1"},
+  {id:"pothos",name:"Golden pothos",price:12,leaf:"#c2a12a",bg:"#e6f0ef"},
+  {id:"zz",name:"ZZ plant",price:21,leaf:"#3d7a6a",bg:"#f1efe3"}
+];
+const basket={};
+const basketSum=()=>Object.keys(basket).reduce((s,id)=>s+products.find(x=>x.id===id).price*basket[id],0);
+const euro=n=>"€"+n.toFixed(2);
+// Inline SVG instead of emoji, so screenshots look the same on every OS.
+const leafIcon=c=>`<svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20C5 11 11 5 20 4c0 9-6 15-15 16z" fill="${c}"/><path d="M5 20 14 11" stroke="#fff" stroke-width="1.4" fill="none"/></svg>`;
+function renderGrid(q=""){
+  grid.innerHTML="";
+  products.filter(p=>p.name.toLowerCase().includes(q.toLowerCase())).forEach(p=>{
+    const c=document.createElement("div");c.className="card";c.dataset.id=p.id;
+    c.innerHTML=`<div class="pic" style="background:${p.bg}">${leafIcon(p.leaf)}</div><h3>${p.name}</h3><p class="price">${euro(p.price)}</p><button class="add">Add to basket</button>`;
+    c.querySelector("button").onclick=()=>{basket[p.id]=(basket[p.id]||0)+1;renderBasket();};
+    grid.appendChild(c);
+  });
+}
+function renderBasket(){
+  const ids=Object.keys(basket);
+  lines.innerHTML=ids.length?"":'<p class="lead">Your basket is empty.</p>';
+  let sum=0;
+  ids.forEach(id=>{
+    const p=products.find(x=>x.id===id);
+    sum+=p.price*basket[id];
+    const l=document.createElement("div");l.className="line";l.dataset.id=id;
+    l.innerHTML=`<span>${p.name}</span><input type="number" min="1" value="${basket[id]}" aria-label="Quantity of ${p.name}"><span class="sub">${euro(p.price*basket[id])}</span>`;
+    // Fix (check C3): editing the quantity updates the line and the total.
+    // Fix (check C10): the quantity is a whole number of at least 1; the box shows the stored value.
+    const qty=l.querySelector("input");
+    qty.oninput=e=>{basket[id]=Math.max(1,Math.floor(Number(e.target.value))||1);l.querySelector(".sub").textContent=euro(p.price*basket[id]);total.textContent=euro(basketSum());};
+    qty.onchange=e=>{e.target.value=basket[id];};
+    lines.appendChild(l);
+  });
+  total.textContent=euro(sum);
+}
+search.oninput=e=>renderGrid(e.target.value);
+subscribe.onclick=()=>{
+  // Fix (check C6): require a domain with a dot after the "@".
+  const ok=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim());
+  msg.style.color=ok?"#1f6b45":"#b42318";
+  msg.textContent=ok?"Thanks! You're subscribed.":"Please enter a valid email address.";
+};
+renderGrid();renderBasket();
+</script>
+</body>
+</html>

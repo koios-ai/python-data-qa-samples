@@ -1,0 +1,186 @@
+{
+  "title": "Retest after fixes: Fernbrook Demo Shop",
+  "site": "The Fernbrook Demo Shop was built for this sample. Four bugs were seeded on purpose. It is not a client site. All data is synthetic.",
+  "target": "fixed",
+  "target_label": "demo-shop-fixed/ (same shop with the five reported bugs fixed)",
+  "run_at": "2026-11-28 17:22 UTC",
+  "duration_seconds": 3.4,
+  "browser": "Chromium 158.0.8127.36",
+  "viewports": [
+    "Desktop 1366 x 900",
+    "Phone 375 x 812 (touch emulation)"
+  ],
+  "scope": [
+    "Flows: product search, basket (add item, change quantity), newsletter sign-up, footer links, basket layout on a phone-sized screen.",
+    "Checks are scripted with Playwright and run in a real browser engine. AI coding tools did most of the implementation of the checks and the report template; every result below is generated from the recorded run.",
+    "Each check starts from a fresh browser context, so one failure cannot hide another."
+  ],
+  "limitations": [
+    "The Fernbrook Demo Shop was built for this sample, with bugs seeded on purpose. It is not a client site.",
+    "Phone results use viewport and touch emulation in a desktop browser engine, not real devices.",
+    "One browser engine per run. Other browsers are not covered unless requested.",
+    "No security, load, accessibility audit or payment testing.",
+    "Checkout itself is out of scope: the demo shop stops at the checkout button."
+  ],
+  "summary": {
+    "checks": 10,
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "by_severity": {
+      "High": 0,
+      "Medium": 0,
+      "Low": 0
+    }
+  },
+  "checks": [
+    {
+      "id": "C1",
+      "area": "Search",
+      "check": "Typing 'snake' filters the product grid",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Open the shop.",
+        "Type snake into 'Search plants'."
+      ],
+      "expected": "Only 'Snake plant' is listed.",
+      "observed": "Listed: Snake plant",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C2",
+      "area": "Basket",
+      "check": "Adding one item updates the total",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Open the shop.",
+        "Click 'Add to basket' on Monstera deliciosa."
+      ],
+      "expected": "The basket total shows €24.00.",
+      "observed": "Total €24.00",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C3",
+      "area": "Basket",
+      "check": "Changing the quantity to 2 updates the total",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Open the shop.",
+        "Click 'Add to basket' on Monstera deliciosa.",
+        "In 'Your basket', change its quantity from 1 to 2."
+      ],
+      "expected": "The line and the basket total both show €48.00.",
+      "observed": "Line €48.00, total €48.00",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C4",
+      "area": "Newsletter",
+      "check": "A valid email address is accepted",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Scroll to 'Plant care tips, monthly'.",
+        "Enter you@example.com.",
+        "Click Subscribe."
+      ],
+      "expected": "A success message confirms the subscription.",
+      "observed": "Message: \"Thanks! You're subscribed.\"",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C5",
+      "area": "Newsletter",
+      "check": "An empty email address is rejected",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Scroll to 'Plant care tips, monthly'.",
+        "Leave the field empty.",
+        "Click Subscribe."
+      ],
+      "expected": "An error asks for a valid email address.",
+      "observed": "Message: \"Please enter a valid email address.\"",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C6",
+      "area": "Newsletter",
+      "check": "An address without a domain ('name@') is rejected",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Scroll to 'Plant care tips, monthly'.",
+        "Enter name@ (no domain).",
+        "Click Subscribe."
+      ],
+      "expected": "An error asks for a valid email address.",
+      "observed": "Message: \"Please enter a valid email address.\"",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C7",
+      "area": "Links",
+      "check": "Footer link 'FAQ' opens its page",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Scroll to the footer.",
+        "Click 'FAQ'."
+      ],
+      "expected": "The FAQ page opens (HTTP 200).",
+      "observed": "HTTP 200 for faq.html",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C8",
+      "area": "Links",
+      "check": "Footer link 'Shipping & returns' opens its page",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Scroll to the footer.",
+        "Click 'Shipping & returns'."
+      ],
+      "expected": "The shipping and returns policy opens (HTTP 200).",
+      "observed": "HTTP 200 for shipping.html",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C9",
+      "area": "Mobile",
+      "check": "'Go to checkout' fits on a 375 px wide screen",
+      "viewport": "Phone 375 x 812 (touch emulation)",
+      "steps": [
+        "Open the shop on a 375 px wide phone screen.",
+        "Tap 'Add to basket' on Golden pothos.",
+        "Scroll to 'Your basket'."
+      ],
+      "expected": "'Go to checkout' is fully visible and tappable.",
+      "observed": "Button spans x=37 to 338 px, visible area ends at 359 px; 100% of the button is visible",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C10",
+      "area": "Basket",
+      "check": "The quantity box accepts only whole numbers of 1 or more",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Open the shop.",
+        "Click 'Add to basket' on Monstera deliciosa.",
+        "In 'Your basket', enter 0 as the quantity and click outside the box.",
+        "Repeat with 1.5, then with -1."
+      ],
+      "expected": "Each entry is corrected to a whole number of 1 or more, and the line price matches the quantity shown (€24.00 per plant).",
+      "observed": "0 -> box 1, line €24.00; 1.5 -> box 1, line €24.00; -1 -> box 1, line €24.00",
+      "result": "pass",
+      "severity": null
+    }
+  ],
+  "bugs": []
+}

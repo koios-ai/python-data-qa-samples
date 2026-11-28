@@ -1,0 +1,302 @@
+{
+  "title": "QA report: Fernbrook Demo Shop",
+  "site": "The Fernbrook Demo Shop was built for this sample. Four bugs were seeded on purpose. It is not a client site. All data is synthetic.",
+  "target": "seeded",
+  "target_label": "demo-shop/ (four bugs seeded on purpose)",
+  "run_at": "2026-11-28 17:22 UTC",
+  "duration_seconds": 4.1,
+  "browser": "Chromium 158.0.8127.36",
+  "viewports": [
+    "Desktop 1366 x 900",
+    "Phone 375 x 812 (touch emulation)"
+  ],
+  "scope": [
+    "Flows: product search, basket (add item, change quantity), newsletter sign-up, footer links, basket layout on a phone-sized screen.",
+    "Checks are scripted with Playwright and run in a real browser engine. AI coding tools did most of the implementation of the checks and the report template; every result below is generated from the recorded run.",
+    "Each check starts from a fresh browser context, so one failure cannot hide another."
+  ],
+  "limitations": [
+    "The Fernbrook Demo Shop was built for this sample, with bugs seeded on purpose. It is not a client site.",
+    "Phone results use viewport and touch emulation in a desktop browser engine, not real devices.",
+    "One browser engine per run. Other browsers are not covered unless requested.",
+    "No security, load, accessibility audit or payment testing.",
+    "Checkout itself is out of scope: the demo shop stops at the checkout button."
+  ],
+  "summary": {
+    "checks": 10,
+    "passed": 5,
+    "failed": 5,
+    "errors": 0,
+    "by_severity": {
+      "High": 2,
+      "Medium": 2,
+      "Low": 1
+    }
+  },
+  "checks": [
+    {
+      "id": "C1",
+      "area": "Search",
+      "check": "Typing 'snake' filters the product grid",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Open the shop.",
+        "Type snake into 'Search plants'."
+      ],
+      "expected": "Only 'Snake plant' is listed.",
+      "observed": "Listed: Snake plant",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C2",
+      "area": "Basket",
+      "check": "Adding one item updates the total",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Open the shop.",
+        "Click 'Add to basket' on Monstera deliciosa."
+      ],
+      "expected": "The basket total shows €24.00.",
+      "observed": "Total €24.00",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C3",
+      "area": "Basket",
+      "check": "Changing the quantity to 2 updates the total",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Open the shop.",
+        "Click 'Add to basket' on Monstera deliciosa.",
+        "In 'Your basket', change its quantity from 1 to 2."
+      ],
+      "expected": "The line and the basket total both show €48.00.",
+      "observed": "Line €48.00, total €24.00",
+      "result": "fail",
+      "severity": "High",
+      "bug": {
+        "title": "Total does not update when the quantity changes",
+        "actual": "The line shows €48.00, but the total stays at €24.00.",
+        "impact": "Customers see a wrong total right before checkout; likely to cause abandoned orders and support tickets."
+      },
+      "screenshot": "screenshots/C3-basket.png"
+    },
+    {
+      "id": "C4",
+      "area": "Newsletter",
+      "check": "A valid email address is accepted",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Scroll to 'Plant care tips, monthly'.",
+        "Enter you@example.com.",
+        "Click Subscribe."
+      ],
+      "expected": "A success message confirms the subscription.",
+      "observed": "Message: \"Thanks! You're subscribed.\"",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C5",
+      "area": "Newsletter",
+      "check": "An empty email address is rejected",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Scroll to 'Plant care tips, monthly'.",
+        "Leave the field empty.",
+        "Click Subscribe."
+      ],
+      "expected": "An error asks for a valid email address.",
+      "observed": "Message: \"Please enter a valid email address.\"",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C6",
+      "area": "Newsletter",
+      "check": "An address without a domain ('name@') is rejected",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Scroll to 'Plant care tips, monthly'.",
+        "Enter name@ (no domain).",
+        "Click Subscribe."
+      ],
+      "expected": "An error asks for a valid email address.",
+      "observed": "Message: \"Thanks! You're subscribed.\"",
+      "result": "fail",
+      "severity": "Medium",
+      "bug": {
+        "title": "Incomplete email addresses are accepted",
+        "actual": "The success message appears: \"Thanks! You're subscribed.\"",
+        "impact": "Invalid addresses enter the mailing list; the welcome email bounces and the subscriber is lost."
+      },
+      "screenshot": "screenshots/C6-newsletter.png"
+    },
+    {
+      "id": "C7",
+      "area": "Links",
+      "check": "Footer link 'FAQ' opens its page",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Scroll to the footer.",
+        "Click 'FAQ'."
+      ],
+      "expected": "The FAQ page opens (HTTP 200).",
+      "observed": "HTTP 200 for faq.html",
+      "result": "pass",
+      "severity": null
+    },
+    {
+      "id": "C8",
+      "area": "Links",
+      "check": "Footer link 'Shipping & returns' opens its page",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Scroll to the footer.",
+        "Click 'Shipping & returns'."
+      ],
+      "expected": "The shipping and returns policy opens (HTTP 200).",
+      "observed": "HTTP 404 for shipping.html",
+      "result": "fail",
+      "severity": "Low",
+      "bug": {
+        "title": "'Shipping & returns' link leads to a missing page",
+        "actual": "HTTP 404: page not found (shipping.html).",
+        "impact": "Buyers cannot check delivery costs or return rules, a common reason to leave before paying."
+      },
+      "screenshot": "screenshots/C8-links.png"
+    },
+    {
+      "id": "C9",
+      "area": "Mobile",
+      "check": "'Go to checkout' fits on a 375 px wide screen",
+      "viewport": "Phone 375 x 812 (touch emulation)",
+      "steps": [
+        "Open the shop on a 375 px wide phone screen.",
+        "Tap 'Add to basket' on Golden pothos.",
+        "Scroll to 'Your basket'."
+      ],
+      "expected": "'Go to checkout' is fully visible and tappable.",
+      "observed": "Button spans x=37 to 467 px, visible area ends at 359 px; 75% of the button is visible",
+      "result": "fail",
+      "severity": "High",
+      "bug": {
+        "title": "Checkout button is cut off on phones",
+        "actual": "Only 75% of the button is visible; its label is cut off.",
+        "impact": "Phone visitors cannot read or comfortably tap the button that starts checkout."
+      },
+      "screenshot": "screenshots/C9-mobile.png"
+    },
+    {
+      "id": "C10",
+      "area": "Basket",
+      "check": "The quantity box accepts only whole numbers of 1 or more",
+      "viewport": "Desktop 1366 x 900",
+      "steps": [
+        "Open the shop.",
+        "Click 'Add to basket' on Monstera deliciosa.",
+        "In 'Your basket', enter 0 as the quantity and click outside the box.",
+        "Repeat with 1.5, then with -1."
+      ],
+      "expected": "Each entry is corrected to a whole number of 1 or more, and the line price matches the quantity shown (€24.00 per plant).",
+      "observed": "0 -> box 0, line €24.00; 1.5 -> box 1.5, line €36.00; -1 -> box -1, line €-24.00",
+      "result": "fail",
+      "severity": "Medium",
+      "bug": {
+        "title": "Quantity box accepts 0, negative and decimal values",
+        "actual": "Accepted without correction: 0 gives box 0 and line €24.00; 1.5 gives box 1.5 and line €36.00; -1 gives box -1 and line €-24.00.",
+        "impact": "Orders with impossible quantities or negative amounts can reach checkout, and the line price disagrees with the quantity the customer sees."
+      },
+      "screenshot": "screenshots/C10-basket.png"
+    }
+  ],
+  "bugs": [
+    {
+      "id": "B1",
+      "check_id": "C3",
+      "severity": "High",
+      "area": "Basket",
+      "viewport": "Desktop 1366 x 900",
+      "title": "Total does not update when the quantity changes",
+      "steps": [
+        "Open the shop.",
+        "Click 'Add to basket' on Monstera deliciosa.",
+        "In 'Your basket', change its quantity from 1 to 2."
+      ],
+      "expected": "The line and the basket total both show €48.00.",
+      "actual": "The line shows €48.00, but the total stays at €24.00.",
+      "impact": "Customers see a wrong total right before checkout; likely to cause abandoned orders and support tickets.",
+      "screenshot": "screenshots/C3-basket.png"
+    },
+    {
+      "id": "B2",
+      "check_id": "C9",
+      "severity": "High",
+      "area": "Mobile",
+      "viewport": "Phone 375 x 812 (touch emulation)",
+      "title": "Checkout button is cut off on phones",
+      "steps": [
+        "Open the shop on a 375 px wide phone screen.",
+        "Tap 'Add to basket' on Golden pothos.",
+        "Scroll to 'Your basket'."
+      ],
+      "expected": "'Go to checkout' is fully visible and tappable.",
+      "actual": "Only 75% of the button is visible; its label is cut off.",
+      "impact": "Phone visitors cannot read or comfortably tap the button that starts checkout.",
+      "screenshot": "screenshots/C9-mobile.png"
+    },
+    {
+      "id": "B3",
+      "check_id": "C6",
+      "severity": "Medium",
+      "area": "Newsletter",
+      "viewport": "Desktop 1366 x 900",
+      "title": "Incomplete email addresses are accepted",
+      "steps": [
+        "Scroll to 'Plant care tips, monthly'.",
+        "Enter name@ (no domain).",
+        "Click Subscribe."
+      ],
+      "expected": "An error asks for a valid email address.",
+      "actual": "The success message appears: \"Thanks! You're subscribed.\"",
+      "impact": "Invalid addresses enter the mailing list; the welcome email bounces and the subscriber is lost.",
+      "screenshot": "screenshots/C6-newsletter.png"
+    },
+    {
+      "id": "B4",
+      "check_id": "C10",
+      "severity": "Medium",
+      "area": "Basket",
+      "viewport": "Desktop 1366 x 900",
+      "title": "Quantity box accepts 0, negative and decimal values",
+      "steps": [
+        "Open the shop.",
+        "Click 'Add to basket' on Monstera deliciosa.",
+        "In 'Your basket', enter 0 as the quantity and click outside the box.",
+        "Repeat with 1.5, then with -1."
+      ],
+      "expected": "Each entry is corrected to a whole number of 1 or more, and the line price matches the quantity shown (€24.00 per plant).",
+      "actual": "Accepted without correction: 0 gives box 0 and line €24.00; 1.5 gives box 1.5 and line €36.00; -1 gives box -1 and line €-24.00.",
+      "impact": "Orders with impossible quantities or negative amounts can reach checkout, and the line price disagrees with the quantity the customer sees.",
+      "screenshot": "screenshots/C10-basket.png"
+    },
+    {
+      "id": "B5",
+      "check_id": "C8",
+      "severity": "Low",
+      "area": "Links",
+      "viewport": "Desktop 1366 x 900",
+      "title": "'Shipping & returns' link leads to a missing page",
+      "steps": [
+        "Scroll to the footer.",
+        "Click 'Shipping & returns'."
+      ],
+      "expected": "The shipping and returns policy opens (HTTP 200).",
+      "actual": "HTTP 404: page not found (shipping.html).",
+      "impact": "Buyers cannot check delivery costs or return rules, a common reason to leave before paying.",
+      "screenshot": "screenshots/C8-links.png"
+    }
+  ]
+}

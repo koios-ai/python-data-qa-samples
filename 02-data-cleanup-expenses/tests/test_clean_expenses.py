@@ -73,6 +73,13 @@ def members(path: Path) -> dict[str, bytes]:
         return {name: archive.read(name) for name in archive.namelist()}
 
 
+def assert_same_workbook(fresh: Path, committed: Path) -> None:
+    """Compare xlsx files member by member and name the members that differ."""
+    a, b = members(fresh), members(committed)
+    assert sorted(a) == sorted(b)
+    assert [name for name in a if a[name] != b[name]] == []
+
+
 # ---------------------------------------------------------------- the rules
 def test_rules_are_configured_in_one_place_and_at_most_eight():
     assert list(ce.RULE_TEXT) == [f"R{n}" for n in range(1, 9)]
@@ -345,12 +352,12 @@ def test_input_file_hash_is_unchanged(run):
 def test_input_workbook_is_reproducible_from_the_generator(tmp_path):
     target = tmp_path / "expenses_raw.xlsx"
     mk.main([str(target)])
-    assert members(target) == members(RAW)
+    assert_same_workbook(target, RAW)
 
 
 def test_committed_sample_output_matches_a_fresh_run(run):
-    assert members(run["out"] / "expenses_clean.xlsx") == members(
-        SAMPLE / "expenses_clean.xlsx"
+    assert_same_workbook(
+        run["out"] / "expenses_clean.xlsx", SAMPLE / "expenses_clean.xlsx"
     )
     for name in ("expenses_clean.csv", "REPORT.md"):
         assert (run["out"] / name).read_bytes() == (SAMPLE / name).read_bytes()

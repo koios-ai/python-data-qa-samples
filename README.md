@@ -37,13 +37,9 @@ py -m pytest -q
 On macOS or Linux, use `python3` instead of `py`. Each sample's README has
 its own demo command.
 
-## Kurzfassung (Deutsch)
+## German summary
 
-Sechs kleine, vollständige Beispielprojekte: Python-Fehler beheben,
-Excel- und CSV-Daten bereinigen und zusammenführen, Websites testen und
-einfache Automatisierungen. Jedes Projekt enthält die Aufgabe, den Code,
-das echte Ergebnis und Tests, die bei jedem Push unter Windows und Linux
-laufen. Alle Daten sind erfunden; es handelt sich nicht um Kundenprojekte.
+A short German summary is in [README.de.md](README.de.md).
 
 ---
 Self-directed samples on synthetic data, not client work.

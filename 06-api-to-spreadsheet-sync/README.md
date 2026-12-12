@@ -155,16 +155,9 @@ runs over real HTTP on `127.0.0.1` through `urllib`.
   Keep those in a separate report file that reads from this one.
 - Tested against the fake API only, not against a specific vendor's API.
 
-## Kurzfassung (Deutsch)
+## German summary
 
-Das Skript holt jeden Morgen neue und geänderte Tickets aus einer REST-JSON-API und
-schreibt sie ohne Duplikate in eine Excel-Arbeitsmappe, inklusive Tagesübersicht nach
-Status und Priorität. Es blättert durch alle Seiten, wiederholt Anfragen bei HTTP 429
-und 5xx mit Wartezeit, und es speichert die Mappe atomar, damit ein Absturz keine Datei
-beschädigt. Im Demo-Lauf kamen am ersten Tag 120 Tickets, am zweiten 8 neue und 3
-geänderte Tickets hinzu, mit 0 doppelten Zeilen. Der API-Token steht nie in der
-Konfigurationsdatei, sondern nur in einer Umgebungsvariable. Die Einrichtung als
-täglicher Task unter Windows und per cron steht in `SCHEDULING.md`.
+A short German summary is in [README.de.md](README.de.md).
 
 ---
 Self-directed sample on synthetic data, not client work.

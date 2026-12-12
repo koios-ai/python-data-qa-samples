@@ -463,11 +463,14 @@ def readme_claims(res: dict, tolerant: dict) -> list[str]:
 def test_every_number_in_the_readme_is_reproduced(sample, tmp_path):
     res, _ = sample
     tolerant = run(tmp_path / "out", "--tolerance-cents", "5")
-    text = " ".join((HERE / "README.md").read_text("utf-8").split())
+    text = " ".join(
+        (HERE / name).read_text("utf-8") for name in ("README.md", "README.de.md")
+    ).split()
+    text = " ".join(text)
     claims = readme_claims(res, tolerant)
     for claim in claims:
         assert claim in text, claim
-    # Every number in the headline, Results and Kurzfassung must sit inside a claim above.
+    # Every number in the headline, Results and German summary must sit inside a claim above.
     covered = set()
     for claim in claims:
         for hit in re.finditer(re.escape(claim), text):
@@ -475,7 +478,7 @@ def test_every_number_in_the_readme_is_reproduced(sample, tmp_path):
     sections = [
         (0, text.index("## The brief")),
         (text.index("## Results"), text.index("## Run it yourself")),
-        (text.index("## Kurzfassung (Deutsch)"), text.index("--- Self-directed")),
+        (text.index("# Excel: Zusammenführen"), text.index("Die vollständige Beschreibung")),
     ]
     for start, end in sections:
         for found in re.finditer(r"\d[\d,.]*\d|\d", text[start:end]):

@@ -109,16 +109,9 @@ fresh run, that the generator reproduces `data/`, and every number in this READM
 - The workbook is a new file each run. It does not update an existing workbook, the shop, the
   payment provider or the CRM.
 
-## Kurzfassung (Deutsch)
+## German summary
 
-Das Skript führt drei Monatsexporte (Shop-Bestellungen, Zahlungen, CRM-Kunden) nach festen
-Regeln zu einer Excel-Arbeitsmappe zusammen. Im Beispiel wurden 200 Bestellungen und 210
-Zahlungszeilen abgeglichen; 9 Ausnahmen bleiben zur Entscheidung durch eine Person. Bestellnummern
-in verschiedenen Schreibweisen werden vereinheitlicht, doppelte CRM-Einträge zusammengeführt,
-und nichts wird geschätzt: Was keine Regel abdeckt, steht mit Begründung im Blatt
-`exceptions`. Alle Beträge sind centgenau, und jede Bestell- und Transaktionsnummer erscheint im Ergebnis
-genau so oft wie in den Eingabedateien. Nächsten
-Monat genügt derselbe Befehl mit den neuen Dateien.
+A short German summary is in [README.de.md](README.de.md).
 
 ---
 Self-directed sample on synthetic data, not client work.

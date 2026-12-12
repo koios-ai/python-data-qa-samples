@@ -12,6 +12,7 @@ from helpers import AFTER, BEFORE, ROOT, after, before, by_month, fixture, print
 import demo
 
 README = (ROOT / "README.md").read_text(encoding="utf-8")
+README_DE = (ROOT / "README.de.md").read_text(encoding="utf-8")
 FOOTER = (
     "---\n"
     "Self-directed sample on synthetic data, not client work.\n\n"
@@ -43,7 +44,7 @@ def test_readme_headline_number():
     assert headline.startswith("# ")
     assert f"EUR {eur(after_total - before_total)}" in headline
     assert f"**EUR {eur(after_total - before_total)}**" in README
-    assert "um 3.177,25 EUR zu niedrig" in README  # German format of the same number
+    assert "um 3.177,25 EUR zu niedrig" in README_DE  # German format of the same number
     assert (eur(before_total), eur(after_total)) == ("2,613.00", "5,790.25")
     assert f"**{eur(before_total)}, exit code 0, no warning**" in README
     assert "5 of 10 rows were dropped" in README  # counted in test_before_bugs
@@ -153,7 +154,7 @@ def test_readme_sections_in_order_and_footer_verbatim():
         "## Run it yourself",
         "## How it was verified",
         "## Limits",
-        "## Kurzfassung (Deutsch)",
+        "## German summary",
     ]
     assert README.endswith(FOOTER)
 

@@ -73,15 +73,23 @@ jobs:
       contents: read
       id-token: write
     steps:
+      # Supply Codecov with a tracked file inventory. No repository code runs in this job.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: coverage-*
-          path: reports
+          path: ${{ runner.temp }}/reports
       - name: Combine all six reports
         run: |
-          reports=(reports/coverage-*/coverage.info)
+          reports=("$RUNNER_TEMP"/reports/coverage-*/coverage.info)
           test "${#reports[@]}" -eq 6
           cat "${reports[@]}" > "$RUNNER_TEMP/samples.info"
+          grep '^SF:' "$RUNNER_TEMP/samples.info" | cut -c4- | while IFS= read -r source; do
+            git --literal-pathspecs ls-files --error-unmatch -- "$source" > /dev/null
+          done
       - name: Verify the pinned Codecov CLI
         shell: bash
         run: |

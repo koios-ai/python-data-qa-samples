@@ -1,0 +1,12 @@
+version = 1
+
+test_patterns = ["*/tests/**"]
+# The before examples intentionally reproduce defects for comparison.
+exclude_patterns = ["*/before/**"]
+
+[[analyzers]]
+name = "python"
+enabled = true
+
+  [analyzers.meta]
+  runtime_version = "3.x.x"

@@ -73,9 +73,6 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: coverage-*
@@ -84,11 +81,39 @@ jobs:
         run: |
           reports=(reports/coverage-*/coverage.info)
           test "${#reports[@]}" -eq 6
-          cat "${reports[@]}" > samples.info
-      - uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac
+          cat "${reports[@]}" > "$RUNNER_TEMP/samples.info"
+      - name: Verify the pinned Codecov CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            --retry 2 --max-time 45 https://cli.codecov.io/v11.2.8/linux/codecov -o codecov
+          # Digest from the signed manifest verified against 27034E7FDB850E0BBC2C62FF806BB28AED779869.
+          echo '8930c4bb30254a42f3d8c340706b1be340885e20c0df5160a24efa2e030e662b  codecov' | sha256sum --check --strict
+          chmod 700 codecov
+
+      - name: Upload only LCOV with short-lived OIDC
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
-          use_oidc: true
-          disable_search: true
-          files: samples.info
-          flags: python
-          fail_ci_if_error: true
+          script: |
+            const pr = context.payload.pull_request
+            const sha = pr ? pr.head.sha : context.sha
+            const branch = pr ? pr.head.ref : 'main'
+            const { RUNNER_TEMP, GITHUB_REPOSITORY, GITHUB_SERVER_URL, HOME, PATH } = process.env
+            const args = [
+              'upload-coverage', '--fail-on-error', '--git-service', 'github',
+              '--slug', GITHUB_REPOSITORY, '--sha', sha, '--branch', branch,
+              '--build', String(context.runId),
+              '--build-url', GITHUB_SERVER_URL + '/' + GITHUB_REPOSITORY + '/actions/runs/' + context.runId,
+              '--disable-search', '--disable-file-fixes', '--plugin', 'noop',
+              '--file', RUNNER_TEMP + '/samples.info', '--name', 'python-samples'
+            ]
+            if (pr) args.push('--pr', String(pr.number))
+            const token = await core.getIDToken('https://codecov.io')
+            core.setSecret(token)
+            await exec.exec(RUNNER_TEMP + '/codecov', args, {
+              env: { HOME, PATH, CODECOV_TOKEN: token, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY,
+                GITHUB_SERVER_URL, GITHUB_RUN_ID: String(context.runId), GITHUB_SHA: sha,
+                GITHUB_WORKFLOW: process.env.GITHUB_WORKFLOW, GITHUB_REF: 'refs/heads/' + branch }
+            })

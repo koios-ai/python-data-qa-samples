@@ -26,6 +26,14 @@ jobs:
           - 04-python-fix-excel-csv-import
           - 05-excel-merge-reconcile
           - 06-api-to-spreadsheet-sync
+        # Minimum line coverage per sample, just below the measured value.
+        include:
+          - { sample: 01-python-fix-api-pagination, floor: 95 }
+          - { sample: 02-data-cleanup-expenses, floor: 96 }
+          - { sample: 03-web-qa-demo-shop, floor: 75 }
+          - { sample: 04-python-fix-excel-csv-import, floor: 79 }
+          - { sample: 05-excel-merge-reconcile, floor: 98 }
+          - { sample: 06-api-to-spreadsheet-sync, floor: 92 }
     defaults:
       run:
         working-directory: ${{ matrix.sample }}
@@ -52,89 +60,4 @@ jobs:
         run: |
           python -m pip install coverage==7.18.0
           python -m coverage run --source=. --omit='tests/*,before/*' -m pytest -q
-          python -m coverage lcov -o coverage.info
-          sed -i 's|^SF:|SF:${{ matrix.sample }}/|' coverage.info
-      - name: Retain sample report
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: coverage-${{ matrix.sample }}
-          path: ${{ matrix.sample }}/coverage.info
-          if-no-files-found: error
-          retention-days: 1
-
-  coverage:
-    needs: sample
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    continue-on-error: true
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      # Supply Codecov with a tracked file inventory. No repository code runs in this job.
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          # Fetch the tested merge and both parents for an exact tree comparison.
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Match coverage to the tested tree
-        env:
-          REPORT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          tested=$(git rev-parse --verify 'HEAD^{tree}')
-          target=$(git rev-parse --verify "${REPORT_SHA}^{tree}")
-          if [[ "$tested" != "$target" ]]; then
-            echo "::error::Coverage withheld. Update the branch to test the exact PR tree."
-            exit 1
-          fi
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          pattern: coverage-*
-          path: ${{ runner.temp }}/reports
-      - name: Combine all six reports
-        run: |
-          reports=("$RUNNER_TEMP"/reports/coverage-*/coverage.info)
-          test "${#reports[@]}" -eq 6
-          cat "${reports[@]}" > "$RUNNER_TEMP/samples.info"
-          grep '^SF:' "$RUNNER_TEMP/samples.info" | cut -c4- | while IFS= read -r source; do
-            git --literal-pathspecs ls-files --error-unmatch -- "$source" > /dev/null
-          done
-      - name: Verify the pinned Codecov CLI
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$RUNNER_TEMP"
-          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
-            --retry 2 --max-time 45 https://cli.codecov.io/v11.2.8/linux/codecov -o codecov
-          # Digest from the signed manifest verified against 27034E7FDB850E0BBC2C62FF806BB28AED779869.
-          echo '8930c4bb30254a42f3d8c340706b1be340885e20c0df5160a24efa2e030e662b  codecov' | sha256sum --check --strict
-          chmod 700 codecov
-
-      - name: Upload only LCOV with short-lived OIDC
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-        with:
-          script: |
-            const pr = context.payload.pull_request
-            const sha = pr ? pr.head.sha : context.sha
-            const branch = pr ? pr.head.ref : 'main'
-            const { RUNNER_TEMP, GITHUB_REPOSITORY, GITHUB_SERVER_URL, HOME, PATH } = process.env
-            const args = [
-              'upload-coverage', '--fail-on-error', '--git-service', 'github',
-              '--slug', GITHUB_REPOSITORY, '--sha', sha, '--branch', branch,
-              '--build', String(context.runId),
-              '--build-url', GITHUB_SERVER_URL + '/' + GITHUB_REPOSITORY + '/actions/runs/' + context.runId,
-              '--disable-search', '--disable-file-fixes', '--plugin', 'noop',
-              '--file', RUNNER_TEMP + '/samples.info', '--name', 'python-samples'
-            ]
-            if (pr) args.push('--pr', String(pr.number))
-            const token = await core.getIDToken('https://codecov.io')
-            core.setSecret(token)
-            await exec.exec(RUNNER_TEMP + '/codecov', args, {
-              env: { HOME, PATH, CODECOV_TOKEN: token, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY,
-                GITHUB_SERVER_URL, GITHUB_RUN_ID: String(context.runId), GITHUB_SHA: sha,
-                GITHUB_WORKFLOW: process.env.GITHUB_WORKFLOW, GITHUB_REF: 'refs/heads/' + branch }
-            })
+          python -m coverage report --precision=2 --fail-under=${{ matrix.floor }}

@@ -326,11 +326,12 @@ def test_crash_while_saving_keeps_the_old_workbook(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
-def test_replaced_files_keep_their_permissions(tmp_path):
+def test_new_files_are_private_and_replaced_files_keep_their_permissions(tmp_path):
     cfg = make_cfg(tmp_path)
     api = FakeApi(load_fixture("tickets_day1.json"))
     sync_once(cfg, api)
-    assert cfg.workbook.stat().st_mode & 0o777 == 0o644
+    assert cfg.workbook.stat().st_mode & 0o777 == 0o600
+    assert cfg.state_file.stat().st_mode & 0o777 == 0o600
     cfg.workbook.chmod(0o664)
     api.upsert(load_fixture("changes_day2.json"))
     sync_once(cfg, api)
@@ -451,7 +452,7 @@ def test_token_is_not_forwarded_on_redirects(tmp_path):
         def do_GET(self):  # noqa: N802
             seen["first"] = self.headers.get("Authorization")
             self.send_response(302)
-            self.send_header("Location", f"http://localhost:{target.server_port}{self.path}")
+            self.send_header("Location", f"http://localhost:{target.server_port}/api/v1/tickets")
             self.send_header("Content-Length", "0")
             self.end_headers()
 

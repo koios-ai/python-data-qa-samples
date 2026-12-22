@@ -78,6 +78,10 @@ Notes:
    `flock -n` skips a run if the previous one is still busy. macOS has no `flock` by
    default: drop it there, or install it with Homebrew (`brew install flock`).
 
+   New workbook and state files are readable only by the account that runs the sync. To
+   share the workbook, set its permissions once, for example `chmod 640 tickets.xlsx`.
+   Later runs keep them.
+
 3. Check it:
 
    ```bash

@@ -238,7 +238,8 @@ def atomic_write(path: Path, write: Callable[[Path], object]) -> None:
     os.close(fd)
     try:
         write(Path(tmp))
-        os.chmod(tmp, path.stat().st_mode if path.exists() else 0o644)  # mkstemp makes 0600
+        if path.exists():  # a new file keeps mkstemp's 0600: only its owner can read it
+            os.chmod(tmp, path.stat().st_mode)
         os.replace(tmp, path)
     except PermissionError as err:
         raise SyncError(f"cannot replace {path.name} ({err}). Is it open in Excel?") from err

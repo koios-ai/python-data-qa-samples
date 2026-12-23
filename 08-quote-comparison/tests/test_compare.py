@@ -152,13 +152,63 @@ def test_a_wrong_total_becomes_a_question(total: dict[str, Any], reason: str) ->
         ("Total EUR 600/night", "per person or per group"),
         ("Total 600 AUD, Europe office", "currency is not clear"),
         ("Total A$600", "currency is not clear"),
-        ("Total EUR 600 or USD 660", "currency is not clear"),
+        ("Total EUR 600 or USD 660", "more than one amount"),
     ],
 )
 def test_a_doubtful_total_becomes_a_question(text: str, reason: str) -> None:
     total = compare.Total(value=Decimal(600), currency="EUR", per_person=False, quote=text)
     document = lines(text)
     assert reason in str(compare.total_problem(total, document[0], document, REQUEST))
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Total for 2 travellers: EUR 1432", {"1432"}),
+        ("1.298,00 € for 2 travellers", {"1298"}),
+        ("Total for 2 travellers | 1432", {"1432"}),
+        ("Total EUR 1 432 for 4 nights", {"1432"}),
+        ("Total EUR 600 or EUR 700", {"600", "700"}),
+    ],
+)
+def test_only_money_counts_as_a_price(text: str, expected: set[str]) -> None:
+    assert compare.prices(text) == {Decimal(value) for value in expected}
+    document = lines(text, "All prices in EUR")
+    count = compare.Total(value=Decimal(2), currency="EUR", per_person=False, quote=text)
+    assert compare.total_problem(count, document[0], document, REQUEST)
+
+
+def test_the_price_of_one_service_is_not_a_second_total() -> None:
+    document = lines("Total for the group: EUR 1000", "City tax price: EUR 32")
+    total = compare.Total(value=Decimal(1000), currency="EUR", per_person=False, quote=document[0].text)
+    assert compare.total_problem(total, document[0], document, REQUEST) is None
+
+
+def test_the_price_of_an_included_service_is_not_added() -> None:
+    raw = reply()
+    raw["items"][-1]["price"] = {"value": "32", "currency": "EUR", "per_person": False}
+    quote = checked(raw)
+    assert quote.items["City tax"].price is None and quote.comparable_eur == Decimal("1432.00")
+
+
+def test_an_exclusion_the_model_did_not_cite_is_found() -> None:
+    document = [*lines("Breakfast", heading="Included:"), *lines("Breakfast is not included")]
+    item = compare.Item(item="Breakfast", status="included", quote="Breakfast")
+    cell = check_item("Breakfast", ["breakfast"], [item], document)
+    assert (cell.status, cell.text) == ("check", "Breakfast is not included")
+
+
+def test_the_offered_total_uses_the_offered_number_of_travellers() -> None:
+    file = "rio-azul.docx"
+    document = [
+        line.model_copy(update={"text": line.text.replace("2 travellers", "3 travellers")})
+        for line in read_document(HERE / "quotes" / file)
+    ]
+    raw = json.loads(json.dumps(REPLIES[file]).replace("2 travellers", "3 travellers"))
+    raw["travellers"]["value"] = "3"
+    assert check_reply(file, raw, document, REQUEST).total_eur == Decimal("1794.00")
+    raw["travellers"]["value"] = "4"
+    assert check_reply(file, raw, document, REQUEST).total_eur is None
 
 
 def test_two_totals_become_a_question() -> None:
@@ -247,6 +297,11 @@ def test_extra_prices_are_added_for_the_whole_group() -> None:
     quote = check_reply("rio.docx", raw, document, REQUEST)
     assert quote.questions == []
     assert quote.comparable_eur == Decimal("1200.00")
+    pounds = [line.model_copy(update={"text": line.text.replace("tax EUR", "tax GBP")}) for line in document]
+    foreign = json.loads(json.dumps(raw).replace("tax EUR", "tax GBP"))
+    foreign["items"][-1]["price"]["currency"] = "GBP"
+    quote = check_reply("rio.docx", foreign, pounds, REQUEST)
+    assert quote.comparable_eur is None and quote.questions == ["Which exchange rate applies to GBP?"]
     raw["items"][-1]["price"]["value"] = "11"  # type: ignore[index]
     assert check_reply("rio.docx", raw, document, REQUEST).questions == [
         "City tax: what does it cost? It is not included."

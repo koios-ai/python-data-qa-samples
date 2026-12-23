@@ -67,7 +67,7 @@ On macOS or Linux, use `python3` instead of `py`.
 ## How it was verified
 
 ```bash
-python -m pytest -q      # 45 passed
+python -m pytest -q      # 54 passed
 ruff check .
 ruff format --check .
 ```

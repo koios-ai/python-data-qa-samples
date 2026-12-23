@@ -205,10 +205,25 @@ def currencies(text: str) -> set[str]:
     return {SIGNS.get(name, name) for name in found}
 
 
+def prices(text: str) -> set[Decimal]:
+    """The numbers in a line that are money: next to a currency, or alone in a table cell."""
+    text = normalise(text)
+    if currencies(text):
+        money = rf"(?:{CURRENCY.pattern})"
+        after = re.findall(rf"{money} ?({AMOUNT.pattern})", text)
+        before = re.findall(rf"(?<![\d.,])({AMOUNT.pattern}) ?{money}", text)
+        return amounts(" | ".join([*after, *before]))
+    cells = [cell for cell in text.split(" | ") if AMOUNT.fullmatch(cell)]
+    return amounts(" | ".join(cells) if cells else text)
+
+
 def price_problem(price: Price, line: Line, lines: list[Line]) -> str | None:
     text = normalise(line.text)
-    if price.value not in amounts(text):
+    found = prices(text)
+    if price.value not in found:
         return "the amount is not in the cited line"
+    if len(found) > 1:
+        return "the cited line has more than one amount"
     # A spreadsheet names the currency in a column header, so fall back to the whole document.
     named = currencies(text) or currencies(normalise(" ".join(other.text for other in lines)))
     if named != {price.currency}:
@@ -224,10 +239,11 @@ def total_problem(total: Total, line: Line | None, lines: list[Line], request: d
     if not mentions(TOTAL, line.text):
         return "the cited line is not a total"
     services = [word for words in request["items"].values() for word in words]
-    if mentions([*services, "hotel", "accommodation", "flight", "flights"], line.text):
+    services += ["hotel", "accommodation", "flight", "flights"]
+    if mentions(services, line.text):
         return "the cited line may cover one service only"
-    others = [other for other in lines if other is not line and mentions(TOTAL, other.text)]
-    if any(amounts(other.text) - amounts(line.text) for other in others):
+    others = [other for other in lines if mentions(TOTAL, other.text) and not mentions(services, other.text)]
+    if any(prices(other.text) - prices(line.text) for other in others):
         return "the offer names more than one total or price"
     return price_problem(total, line, lines)
 
@@ -253,18 +269,25 @@ class Quote(BaseModel):
     evidence: list[tuple[str, str, str]] = []  # what, where, the document's own words
 
 
+def is_negative(line: Line) -> bool:
+    return bool(NEGATIVE.search(normalise(f"{line.heading} {line.text}")))
+
+
 def check_item(name: str, words: list[str], proposed: list[Item], lines: list[Line]) -> Cell:
     results = []
     for item in proposed:
         line = find_line(item.quote, lines)
         if line is None or not mentions(words, line.text):
             continue  # an invented citation counts as nothing at all
-        cell = Cell(status=item.status, price=item.price, where=line.where, text=line.text)
-        negative = bool(NEGATIVE.search(normalise(f"{line.heading} {line.text}")))
-        if negative != (item.status == "not included"):
-            cell = Cell(status="check", where=line.where, text=line.text)
-        elif item.price and price_problem(item.price, line, lines):
-            cell.price = None
+        cell = Cell(status=item.status, where=line.where, text=line.text)
+        missing = item.status == "not included"
+        # Every line that mentions the service has to agree, not only the cited one.
+        same = [line, *(other for other in lines if mentions(words, other.text))]
+        conflict = next((other for other in same if is_negative(other) != missing), None)
+        if conflict:
+            cell = Cell(status="check", where=conflict.where, text=conflict.text)
+        elif missing and item.price and not price_problem(item.price, line, lines):
+            cell.price = item.price  # only an extra has a price of its own
         results.append(cell)
     if results and len({cell.status for cell in results}) == 1:
         return results[0]
@@ -277,15 +300,17 @@ def check_item(name: str, words: list[str], proposed: list[Item], lines: list[Li
     return Cell(status="not mentioned")
 
 
-def money(price: Price, request: dict[str, Any]) -> Decimal | None:
-    """Amount for the whole group in the request's currency, or None without a rate."""
+def money(price: Price, travellers: int | None, request: dict[str, Any]) -> Decimal | None:
+    """Amount for this many travellers in the request's currency, or None if that is unknown."""
     rate = Decimal(1)
     if price.currency != request["currency"]:
         known = request["example_rates_to_eur"].get(price.currency)
         if known is None:
             return None
         rate = Decimal(known)
-    people = request["travellers"] if price.per_person else 1
+    people = travellers if price.per_person else 1
+    if people is None:
+        return None
     return (price.value * people * rate).quantize(Decimal("0.01"))
 
 
@@ -304,10 +329,7 @@ def check_reply(file: str, raw: Any, lines: list[Line], request: dict[str, Any])
         quote.questions.append(f"What is the total price? ({problem})")
     else:
         quote.total = Price(**reply.total.model_dump(exclude={"quote"}))
-        quote.total_eur = money(quote.total, request)
         quote.evidence.append(("Total price", line.where, line.text))
-        if quote.total_eur is None:
-            quote.questions.append(f"Which exchange rate applies to {quote.total.currency}?")
 
     line = find_line(reply.hotel.quote, lines)
     if line and mentions([reply.hotel.name], line.text):
@@ -343,10 +365,15 @@ def check_reply(file: str, raw: Any, lines: list[Line], request: dict[str, Any])
         elif cell.status == "not included" and not cell.price:
             quote.questions.append(f"{name}: what does it cost? It is not included.")
 
+    extras = [cell.price for cell in quote.items.values() if cell.price]
+    known = {request["currency"], *request["example_rates_to_eur"]}
+    used = {price.currency for price in [quote.total, *extras] if price}
+    quote.questions += [f"Which exchange rate applies to {code}?" for code in sorted(used - known)]
+    if quote.total:
+        quote.total_eur = money(quote.total, quote.travellers, request)
     if quote.total_eur is not None and not quote.questions:
-        extras = [money(cell.price, request) for cell in quote.items.values() if cell.price]
-        if None not in extras:
-            quote.comparable_eur = quote.total_eur + sum(e for e in extras if e is not None)
+        added = [money(price, quote.travellers, request) for price in extras]
+        quote.comparable_eur = quote.total_eur + sum(amount for amount in added if amount is not None)
     return quote
 
 

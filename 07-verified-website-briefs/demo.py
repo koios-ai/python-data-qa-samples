@@ -80,9 +80,7 @@ class RecordedModel:
 @asynccontextmanager
 async def chromium() -> AsyncIterator[Render]:
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(
-            executable_path=os.environ.get("CHROMIUM_PATH") or None
-        )
+        browser = await playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
 
         async def render(url: str) -> str:
             page = await browser.new_page()

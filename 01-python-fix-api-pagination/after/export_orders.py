@@ -102,9 +102,7 @@ def fetch_orders(
             raise ExportError(f"API repeated cursor {next_cursor!r}; stopping a loop")
         seen_cursors.add(next_cursor)
         cursor = next_cursor
-    raise ExportError(
-        f"not finished after {max_pages} pages; raise --max-pages if that is expected"
-    )
+    raise ExportError(f"not finished after {max_pages} pages; raise --max-pages if that is expected")
 
 
 def _fetch_page(
@@ -131,9 +129,7 @@ def _check_page(page: object) -> tuple[list[dict[str, Any]], str | None]:
     if "next_cursor" not in page:
         raise ExportError("page has no 'next_cursor' field")
     next_cursor = page["next_cursor"]
-    if next_cursor is not None and (
-        not isinstance(next_cursor, str) or not next_cursor.strip()
-    ):
+    if next_cursor is not None and (not isinstance(next_cursor, str) or not next_cursor.strip()):
         raise ExportError(f"invalid next_cursor {next_cursor!r}")
     for order in page["orders"]:
         if (

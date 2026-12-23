@@ -12,7 +12,9 @@ import demo
 FOLDER = Path(demo.__file__).parent
 
 
-def test_demo_reproduces_the_committed_output_and_readme(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_demo_reproduces_the_committed_output_and_readme(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.setattr(sys, "argv", ["demo.py", str(tmp_path)])
     demo.main()
     capsys.readouterr()

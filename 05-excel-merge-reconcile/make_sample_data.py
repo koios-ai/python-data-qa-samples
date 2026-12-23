@@ -72,9 +72,7 @@ def build(out: Path) -> None:
     for n, (first, last) in enumerate(people, start=1):
         login = f"{first}.{last.replace('ü', 'ue')}{n}".lower()
         customers.append([f"{first} {last}", f"{login}@example.com", rng.choice(CITIES)])
-    rows: list[list[str | None]] = [
-        [name, messy_email(rng, email), city] for name, email, city in customers
-    ]
+    rows: list[list[str | None]] = [[name, messy_email(rng, email), city] for name, email, city in customers]
     for k, index in enumerate(rng.sample(range(143), 6)):  # added again later in the CRM
         name, email, city = customers[index]
         for _ in range(2 if k == 0 else 1):

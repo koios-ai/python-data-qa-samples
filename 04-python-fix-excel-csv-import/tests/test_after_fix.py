@@ -24,7 +24,9 @@ def test_after_correct_total_and_months(spec: make_fixtures.Fixture, expected_to
 
 
 @pytest.mark.parametrize(("spec", "expected_total"), CLEAN, ids=CLEAN_NAMES)
-def test_after_cli_exit_zero_and_writes_output(spec: make_fixtures.Fixture, expected_total: Decimal, tmp_path: Path) -> None:
+def test_after_cli_exit_zero_and_writes_output(
+    spec: make_fixtures.Fixture, expected_total: Decimal, tmp_path: Path
+) -> None:
     out = tmp_path / "totals.csv"
     proc = run(AFTER, fixture(spec.name), "--out", out)
     assert proc.returncode == 0, proc.stderr

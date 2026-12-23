@@ -236,8 +236,7 @@ def date_rule(raw: object) -> tuple[date, list[str]]:
             except ValueError:
                 raise Hold(
                     "invalid_date",
-                    f"Date '{text}' does not exist in the calendar. "
-                    "Please supply the correct date.",
+                    f"Date '{text}' does not exist in the calendar. Please supply the correct date.",
                 ) from None
     raise Hold(
         "date_format_unclear",
@@ -293,19 +292,15 @@ def amount_rule(raw: object) -> tuple[int, list[str]]:
         english = text.replace(",", ".")
         raise Hold(
             "amount_ambiguous",
-            f"Amount '{raw}' could mean {german} or {english} euros. "
-            "Please confirm which.",
+            f"Amount '{raw}' could mean {german} or {english} euros. Please confirm which.",
         )
     elif EXTRA_DECIMALS.fullmatch(text):
         raise Hold(
             "amount_too_many_decimals",
-            f"Amount '{raw}' has more than 2 decimals. "
-            "Please supply the amount in euros and cents.",
+            f"Amount '{raw}' has more than 2 decimals. Please supply the amount in euros and cents.",
         )
     else:
-        raise Hold(
-            "amount_not_a_number", f"Amount '{raw}' is not a number. Please supply it."
-        )
+        raise Hold("amount_not_a_number", f"Amount '{raw}' is not a number. Please supply it.")
     return to_cents(canonical), (["R1", "R5"] if collapse(raw) != raw else ["R5"])
 
 
@@ -334,12 +329,8 @@ def normalize(raw: tuple[Any, ...]) -> tuple[dict[str, Any], list[Change]]:
     """Apply R1 and R3 to R7 to one row. Raises Hold if a value is undecidable."""
     entry_id, id_rules = id_rule(raw[0])
     day, date_rules = date_rule(raw[1])
-    supplier, supplier_rules = list_rule(
-        "Supplier", raw[2], RULES["suppliers"], {}, "R7"
-    )
-    category, category_rules = list_rule(
-        "Category", raw[3], RULES["categories"], RULES["category_aliases"], "R6"
-    )
+    supplier, supplier_rules = list_rule("Supplier", raw[2], RULES["suppliers"], {}, "R7")
+    category, category_rules = list_rule("Category", raw[3], RULES["categories"], RULES["category_aliases"], "R6")
     cents, amount_rules = amount_rule(raw[4])
     note, note_rules = text_rule("Note", raw[5])
     clean = dict(zip(FIELDS, (entry_id, day, supplier, category, cents, note), strict=True))
@@ -394,8 +385,7 @@ def clean_rows(raw_rows: list[tuple[Any, ...]]) -> dict[str, Any]:
             hold(
                 row,
                 "value_outside_columns",
-                "This row has values to the right of "
-                "the Note column. Please say which column they belong to.",
+                "This row has values to the right of the Note column. Please say which column they belong to.",
             )
             continue
         try:
@@ -422,11 +412,7 @@ def clean_rows(raw_rows: list[tuple[Any, ...]]) -> dict[str, Any]:
             continue
         variants = {tuple(r.values.items()) for r in ok}
         if len(variants) > 1:
-            differing = [
-                RULES["header"][i]
-                for i, key in enumerate(FIELDS)
-                if len({r.values[key] for r in ok}) > 1
-            ]
+            differing = [RULES["header"][i] for i, key in enumerate(FIELDS) if len({r.values[key] for r in ok}) > 1]
             numbers = ", ".join(str(r.source_row) for r in ok)
             for r in ok:
                 hold(
@@ -461,9 +447,7 @@ def clean_rows(raw_rows: list[tuple[Any, ...]]) -> dict[str, Any]:
         if r.status in ("clean", "duplicate", "blank")
         for column, before, after, rules in r.changes
     ]
-    rule_counts = Counter(
-        rule for *_, rules in change_log for rule in rules.split(", ")
-    )
+    rule_counts = Counter(rule for *_, rules in change_log for rule in rules.split(", "))
     by_category: Counter[str] = Counter()
     for r in clean:
         by_category[r.values["category"]] += r.values["amount"]
@@ -487,9 +471,7 @@ def clean_rows(raw_rows: list[tuple[Any, ...]]) -> dict[str, Any]:
             "ids_from_numbers": sum(
                 1
                 for _, column, before, _, rules in change_log
-                if column == RULES["header"][0]
-                and "R3" in rules
-                and before.endswith("(number)")
+                if column == RULES["header"][0] and "R3" in rules and before.endswith("(number)")
             ),
             "category_totals_cents": dict(sorted(by_category.items())),
         },
@@ -513,9 +495,7 @@ def read_rows(path: Path) -> list[tuple[Any, ...]]:
     workbook = load_workbook(path, read_only=True, data_only=True)
     try:
         if RULES["sheet"] not in workbook.sheetnames:
-            raise ValueError(
-                f"missing_sheet: expected a sheet named {RULES['sheet']!r}"
-            )
+            raise ValueError(f"missing_sheet: expected a sheet named {RULES['sheet']!r}")
         rows: list[tuple[Any, ...]] = []
         iterator = workbook[RULES["sheet"]].iter_rows(values_only=True)
         header = next(iterator, ())
@@ -532,9 +512,7 @@ def read_rows(path: Path) -> list[tuple[Any, ...]]:
             pending_blank = 0
             rows.append(values)
             if len(rows) > RULES["max_rows"]:
-                raise ValueError(
-                    f"row_limit_exceeded: more than {RULES['max_rows']} rows"
-                )
+                raise ValueError(f"row_limit_exceeded: more than {RULES['max_rows']} rows")
         return rows
     finally:
         workbook.close()
@@ -589,12 +567,8 @@ def write_sheet(
                 cell.number_format = formats[col]
     ws.freeze_panes = "A2"
     for col, title in enumerate(header, 1):
-        lengths = [len(str(title))] + [
-            len(str(r[col - 1])) for r in rows if r[col - 1] is not None
-        ]
-        ws.column_dimensions[get_column_letter(col)].width = min(
-            max(*lengths, 6) + 2, 70
-        )
+        lengths = [len(str(title))] + [len(str(r[col - 1])) for r in rows if r[col - 1] is not None]
+        ws.column_dimensions[get_column_letter(col)].width = min(max(*lengths, 6) + 2, 70)
 
 
 def raw_cell(value: Any) -> Any:
@@ -629,10 +603,7 @@ def build_workbook(result: dict[str, Any], input_name: str, input_hash: str) -> 
     write_sheet(
         review_ws,
         ["Source row", "Reason", "What we need from you", *header],
-        [
-            [r.source_row, r.reason, r.message, *map(raw_cell, r.raw)]
-            for r in result["review"]
-        ],
+        [[r.source_row, r.reason, r.message, *map(raw_cell, r.raw)] for r in result["review"]],
         {5: "yyyy-mm-dd"},
     )
 
@@ -677,9 +648,7 @@ def build_workbook(result: dict[str, Any], input_name: str, input_hash: str) -> 
     write_sheet(summary_ws, ["Item", "Value"], summary_rows)
     money_labels = set(s["category_totals_cents"])
     for label, value in summary_ws.iter_rows(min_row=2):
-        if isinstance(value.value, Decimal) and (
-            "EUR" in str(label.value) or label.value in money_labels
-        ):
+        if isinstance(value.value, Decimal) and ("EUR" in str(label.value) or label.value in money_labels):
             value.number_format = "#,##0.00"
         if label.value in ("Clean total by category", "Held rows by reason", "Rule"):
             label.font = value.font = Font(bold=True)
@@ -692,10 +661,7 @@ def to_decimal(cents: int) -> Decimal:
 
 
 def reconciliation_line(s: dict[str, Any]) -> str:
-    ok = (
-        s["data_rows"]
-        == s["clean_rows"] + s["duplicates_removed"] + s["held_for_review"]
-    )
+    ok = s["data_rows"] == s["clean_rows"] + s["duplicates_removed"] + s["held_for_review"]
     return (
         f"{s['data_rows']} in = {s['clean_rows']} clean + {s['duplicates_removed']} "
         f"duplicates + {s['held_for_review']} review ({'OK' if ok else 'MISMATCH'})"
@@ -708,17 +674,15 @@ def csv_text(result: dict[str, Any]) -> str:
     writer.writerow([*RULES["header"], "Source row"])
     for r in result["clean"]:
         c = r.clean
-        writer.writerow(
-            [
-                c["entry_id"],
-                c["date"].isoformat(),
-                c["supplier"],
-                c["category"],
-                cents_to_text(c["amount"]),
-                c["note"] or "",
-                r.source_row,
-            ]
-        )
+        writer.writerow([
+            c["entry_id"],
+            c["date"].isoformat(),
+            c["supplier"],
+            c["category"],
+            cents_to_text(c["amount"]),
+            c["note"] or "",
+            r.source_row,
+        ])
     return stream.getvalue()
 
 
@@ -769,9 +733,7 @@ def write_outputs(input_path: Path, output_dir: Path) -> dict[str, Any]:
     if input_path.parent == output_dir:
         raise ValueError("output_dir must differ from the input file's folder")
     if output_dir.exists():
-        unknown = sorted(
-            p.name for p in output_dir.iterdir() if p.name not in OUTPUT_NAMES
-        )
+        unknown = sorted(p.name for p in output_dir.iterdir() if p.name not in OUTPUT_NAMES)
         if unknown:
             raise ValueError(f"output_dir contains other files: {unknown}")
     before = sha256(input_path)

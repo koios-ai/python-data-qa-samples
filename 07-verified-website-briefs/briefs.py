@@ -146,9 +146,7 @@ def needs_browser(html: str) -> bool:
     a lot of code and an empty body, and a cookie banner alone must not count as content.
     """
     text = page_text(html)
-    return len(text) < MIN_TEXT_CHARS or (
-        len(text) < 4 * MIN_TEXT_CHARS and bool(JAVASCRIPT_NOTICE.search(text))
-    )
+    return len(text) < MIN_TEXT_CHARS or (len(text) < 4 * MIN_TEXT_CHARS and bool(JAVASCRIPT_NOTICE.search(text)))
 
 
 # --- Checking a fact against the page --------------------------------------------------
@@ -270,9 +268,9 @@ def find_support(quote: str, text: str) -> tuple[str, Match] | None:
             for line in lines:
                 for start in range(len(line) - size + 1):
                     passage = " ".join(line[start : start + size])
-                    if re.search(
-                        rf"(?<!\w){re.escape(wanted)}(?!\w)", normalise(passage)
-                    ) and limits(quote) == limits(passage):
+                    if re.search(rf"(?<!\w){re.escape(wanted)}(?!\w)", normalise(passage)) and limits(quote) == limits(
+                        passage
+                    ):
                         return passage, "exact"
     candidates = [
         sentence
@@ -411,9 +409,7 @@ class Runner:
                 status = getattr(getattr(error, "response", None), "status_code", None)
                 if status != 404:
                     brief.failed_pages[path] = short(error)
-                if path == "/" and (
-                    isinstance(error, httpx.TransportError) or status in RETRY_STATUS
-                ):
+                if path == "/" and (isinstance(error, httpx.TransportError) or status in RETRY_STATUS):
                     break  # the whole site is down, so more pages would only cost time
         if not pages:
             raise ValueError("no page could be read")

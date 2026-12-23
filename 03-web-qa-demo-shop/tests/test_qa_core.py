@@ -37,9 +37,7 @@ def _load(folder: Path) -> dict[str, Any]:
     return results
 
 
-def _spec_registry() -> tuple[
-    list[CheckSpec], Callable[..., Any], Callable[[str, str], dict[str, Any]]
-]:
+def _spec_registry() -> tuple[list[CheckSpec], Callable[..., Any], Callable[[str, str], dict[str, Any]]]:
     registry, check = make_registry()
 
     def meta(cid: str, severity: str) -> dict[str, Any]:
@@ -209,10 +207,7 @@ def test_readme_quotes_the_asserted_numbers() -> None:
     readme = (HERE / "README.md").read_text(encoding="utf-8")
     s, sev = expected.SEEDED, expected.SEEDED_BY_SEVERITY
     assert f"{s['checks']} checks: {s['passed']} passed, {s['failed']} failed." in readme
-    assert (
-        f"{s['failed']} bugs: {sev['High']} high, {sev['Medium']} medium, {sev['Low']} low."
-        in readme
-    )
+    assert f"{s['failed']} bugs: {sev['High']} high, {sev['Medium']} medium, {sev['Low']} low." in readme
     assert f"{s['failed']} bugs found and reported" in readme
     assert "75% of the button is visible" in readme and expected.CHECKOUT_VISIBLE.startswith("75%")
     f = expected.FIXED

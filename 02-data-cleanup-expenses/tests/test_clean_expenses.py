@@ -102,9 +102,7 @@ def test_rules_are_configured_in_one_place_and_at_most_eight() -> None:
 
 
 def test_r1_whitespace_and_non_breaking_spaces_are_collapsed() -> None:
-    clean, changes = ce.normalize(
-        raw((2, " Fernwald\xa0Bürobedarf   GmbH "), note="  Team   lunch ")
-    )
+    clean, changes = ce.normalize(raw((2, " Fernwald\xa0Bürobedarf   GmbH "), note="  Team   lunch "))
     assert clean["supplier"] == "Fernwald Bürobedarf GmbH"
     assert clean["note"] == "Team lunch"
     assert {c[0]: c[3] for c in changes}["Supplier"] == ["R1"]
@@ -241,9 +239,7 @@ def test_r5_unclear_amounts_are_held(value: float | str, code: str) -> None:
 
 
 def test_r6_categories_match_case_insensitively_with_aliases() -> None:
-    assert ce.normalize(raw((3, "  office   SUPPLIES ")))[0]["category"] == (
-        "Office Supplies"
-    )
+    assert ce.normalize(raw((3, "  office   SUPPLIES ")))[0]["category"] == ("Office Supplies")
     assert ce.normalize(raw((3, "Reisekosten")))[0]["category"] == "Travel"
     assert reason(raw((3, "Misc"))) == "unknown_category"
 
@@ -254,9 +250,7 @@ def test_r7_supplier_typo_is_held_with_a_hint_but_not_changed() -> None:
     assert held.reason == "unknown_supplier"
     assert "Did you mean 'Fernwald Bürobedarf GmbH'" in held.message
     assert held.raw[2] == "Fernwald Burobedarf GmbH"
-    assert ce.normalize(raw((2, "FERNWALD BÜROBEDARF GMBH")))[0]["supplier"] == (
-        "Fernwald Bürobedarf GmbH"
-    )
+    assert ce.normalize(raw((2, "FERNWALD BÜROBEDARF GMBH")))[0]["supplier"] == ("Fernwald Bürobedarf GmbH")
 
 
 def test_r8_rows_identical_after_cleaning_are_duplicates() -> None:
@@ -298,25 +292,17 @@ def test_every_source_row_is_accounted_for_exactly_once(run: DemoRun) -> None:
 
 def test_reconciliation_invariant(run: DemoRun) -> None:
     s = run["result"]["summary"]
-    assert (
-        s["data_rows"]
-        == s["clean_rows"] + s["duplicates_removed"] + (s["held_for_review"])
-    )
+    assert s["data_rows"] == s["clean_rows"] + s["duplicates_removed"] + (s["held_for_review"])
     assert s["sheet_rows"] == s["data_rows"] + s["blank_rows"]
     summary = summary_sheet(run)
-    assert (
-        summary["Reconciliation"]
-        == "473 in = 436 clean + 18 duplicates + 19 review (OK)"
-    )
+    assert summary["Reconciliation"] == "473 in = 436 clean + 18 duplicates + 19 review (OK)"
 
 
 def test_totals_are_exact_cents_and_match_the_csv(run: DemoRun) -> None:
     s = run["result"]["summary"]
     text = (run["out"] / "expenses_clean.csv").read_text(encoding="utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(text)))
-    assert sum(Decimal(r["Amount (EUR)"]) for r in rows) == Decimal(
-        ce.cents_to_text(s["clean_total_cents"])
-    )
+    assert sum(Decimal(r["Amount (EUR)"]) for r in rows) == Decimal(ce.cents_to_text(s["clean_total_cents"]))
     assert sum(s["category_totals_cents"].values()) == s["clean_total_cents"]
 
 
@@ -362,9 +348,7 @@ def test_input_workbook_is_reproducible_from_the_generator(tmp_path: Path) -> No
 
 
 def test_committed_sample_output_matches_a_fresh_run(run: DemoRun) -> None:
-    assert_same_workbook(
-        run["out"] / "expenses_clean.xlsx", SAMPLE / "expenses_clean.xlsx"
-    )
+    assert_same_workbook(run["out"] / "expenses_clean.xlsx", SAMPLE / "expenses_clean.xlsx")
     for name in ("expenses_clean.csv", "REPORT.md"):
         assert (run["out"] / name).read_bytes() == (SAMPLE / name).read_bytes()
 
@@ -381,9 +365,7 @@ def test_leading_zero_ids_survive_in_xlsx_and_csv(run: DemoRun) -> None:
     assert summary["rule_counts"]["R3"] == FACTS["ids_restored"]
     assert summary["ids_from_numbers"] == FACTS["ids_from_numbers"]
     short_text = [
-        e
-        for e in run["result"]["change_log"]
-        if e[1] == "Entry ID" and "R3" in e[4] and not e[2].endswith("(number)")
+        e for e in run["result"]["change_log"] if e[1] == "Entry ID" and "R3" in e[4] and not e[2].endswith("(number)")
     ]
     assert all(re.fullmatch(r'"\d{1,4}"', e[2]) for e in short_text)
     assert len(short_text) == FACTS["ids_short_text"]

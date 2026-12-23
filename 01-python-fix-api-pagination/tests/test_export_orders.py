@@ -93,9 +93,7 @@ def test_empty_page_in_the_middle_is_followed() -> None:
 def test_no_orders_gives_header_only_csv(tmp_path: Path) -> None:
     rows = after.fetch_orders(scripted({None: {"orders": [], "next_cursor": None}}))
     after.write_csv(rows, tmp_path / "orders.csv")
-    assert (tmp_path / "orders.csv").read_text(encoding="utf-8").splitlines() == [
-        ",".join(after.COLUMNS)
-    ]
+    assert (tmp_path / "orders.csv").read_text(encoding="utf-8").splitlines() == [",".join(after.COLUMNS)]
 
 
 def test_repeated_cursor_is_an_error_not_a_loop() -> None:
@@ -247,7 +245,9 @@ def test_cli_writes_complete_csv(server: RunningServer, tmp_path: Path, capsys: 
     assert "exported 250 orders" in capsys.readouterr().out
 
 
-def test_cli_failure_exits_1_and_writes_nothing(server: RunningServer, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_failure_exits_1_and_writes_nothing(
+    server: RunningServer, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     base_url, _ = server
     out = tmp_path / "orders.csv"
     argv = ["--base-url", base_url, "--out", str(out), "--max-pages", "1"]
@@ -310,7 +310,9 @@ def test_failed_write_keeps_old_csv_and_leaves_no_temp_file(tmp_path: Path) -> N
     assert [p.name for p in tmp_path.iterdir()] == ["orders.csv"]
 
 
-def test_cli_locked_output_file_exits_1(server: RunningServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_locked_output_file_exits_1(
+    server: RunningServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     base_url, _ = server
     out = tmp_path / "orders.csv"
     out.write_text("yesterday's export\n", encoding="utf-8")
@@ -325,7 +327,9 @@ def test_cli_locked_output_file_exits_1(server: RunningServer, tmp_path: Path, m
     assert [p.name for p in tmp_path.iterdir()] == ["orders.csv"]
 
 
-def test_cli_missing_output_folder_exits_1(server: RunningServer, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_missing_output_folder_exits_1(
+    server: RunningServer, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     base_url, _ = server
     out = tmp_path / "no-such-folder" / "orders.csv"
     assert after.main(["--base-url", base_url, "--out", str(out)]) == 1

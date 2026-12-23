@@ -31,9 +31,7 @@ def test_demo_output_is_committed_and_current(tmp_path: Path) -> None:
     demo.build(fresh)
     committed = ROOT / "sample_output"
     names = sorted(p.relative_to(fresh).as_posix() for p in fresh.rglob("*") if p.is_file())
-    assert names == sorted(
-        p.relative_to(committed).as_posix() for p in committed.rglob("*") if p.is_file()
-    )
+    assert names == sorted(p.relative_to(committed).as_posix() for p in committed.rglob("*") if p.is_file())
     for name in names:
         assert (fresh / name).read_bytes() == (committed / name).read_bytes(), name
 

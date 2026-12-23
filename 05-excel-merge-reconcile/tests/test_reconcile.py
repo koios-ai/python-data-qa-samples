@@ -43,16 +43,13 @@ def sample(tmp_path_factory: pytest.TempPathFactory) -> Sample:
 # --- Cleaning rules ---------------------------------------------------------
 @pytest.mark.parametrize(
     "raw",
-    ["#1042", "1042", "SO-1042", "so-1042", "SO 1042", "so-01042", " Order 1042 ", "ORDER #1042"]
-    + [1042, 1042.0],
+    ["#1042", "1042", "SO-1042", "so-1042", "SO 1042", "so-01042", " Order 1042 ", "ORDER #1042"] + [1042, 1042.0],
 )
 def test_order_number_variants_normalise_to_one_key(raw: int | float | str) -> None:
     assert rc.norm_id(raw) == "1042"
 
 
-@pytest.mark.parametrize(
-    "raw", ["INV-7781", "1042a", "SO--1042", "", None, "12.5", 1042.5, True, "#", "SO-"]
-)
+@pytest.mark.parametrize("raw", ["INV-7781", "1042a", "SO--1042", "", None, "12.5", 1042.5, True, "#", "SO-"])
 def test_unreadable_order_numbers_are_not_guessed(raw: bool | float | str | None) -> None:
     assert rc.norm_id(raw) is None
 
@@ -87,9 +84,7 @@ def test_date_formats() -> None:
 
 
 # --- Status cases on tiny hand-made inputs ----------------------------------
-def order(
-    no: str, total: float | str, email: str = "a@example.com", when: str = "2026-10-01"
-) -> rc.Record:
+def order(no: str, total: float | str, email: str = "a@example.com", when: str = "2026-10-01") -> rc.Record:
     return {"id": no, "date": when, "email": email, "total": total, "row": 0}
 
 
@@ -139,9 +134,7 @@ def test_paid_with_one_payment_and_customer_data_attached() -> None:
 
 
 def test_paid_with_two_payments() -> None:
-    res = run_small(
-        [order("SO-1001", 100)], [pay("T1", "1001", "60.00"), pay("T2", "SO-1001", "40")]
-    )
+    res = run_small([order("SO-1001", 100)], [pay("T1", "1001", "60.00"), pay("T2", "SO-1001", "40")])
     assert status_of(res, 1001) == "paid"
     assert res["ledger"][0][11] == "T1, T2"
 
@@ -153,9 +146,7 @@ def test_unpaid_is_a_status_not_an_exception() -> None:
 
 def test_underpaid_and_overpaid_are_exceptions_with_the_exact_difference() -> None:
     orders = [order("SO-1001", 100), order("SO-1002", 100)]
-    res = run_small(
-        orders, [pay("T1", "1001", "60"), pay("T2", "1002", "100"), pay("T3", "1002", "5")]
-    )
+    res = run_small(orders, [pay("T1", "1001", "60"), pay("T2", "1002", "100"), pay("T3", "1002", "5")])
     assert status_of(res, 1001) == "underpaid" and status_of(res, 1002) == "overpaid"
     assert [(e[1], e[2], e[3]) for e in res["exceptions"]] == [
         ("SO-1001", "underpaid by EUR 40.00", Decimal("-40.00")),
@@ -271,9 +262,7 @@ def test_text_that_looks_like_a_formula_is_stored_as_text(tmp_path: Path) -> Non
 
 def test_csv_in_another_encoding_stops_with_a_clear_message(tmp_path: Path) -> None:
     path = tmp_path / "customers.csv"
-    path.write_bytes(
-        "Customer ID,Name,E-Mail,City\nC-1,Jörg Müller,j@example.com,Köln\n".encode("cp1252")
-    )
+    path.write_bytes("Customer ID,Name,E-Mail,City\nC-1,Jörg Müller,j@example.com,Köln\n".encode("cp1252"))
     columns = rc.CONFIG["customers_columns"]
     with pytest.raises(SystemExit, match="Set 'csv_encoding' in CONFIG"):
         rc.read_table(path, columns)
@@ -373,11 +362,7 @@ def test_totals_are_exact_to_the_cent(sample: Sample) -> None:
     assert summary["orders total"][:3] == [200, 25244, 23759.2]
     assert summary["payment rows total"][0] == 210
     assert round(summary["payment rows total"][2] * 100) == 2405410
-    in_cents = {
-        k: [round(v * 100) for v in row[1:4]]
-        for k, row in summary.items()
-        if k.startswith("orders ")
-    }
+    in_cents = {k: [round(v * 100) for v in row[1:4]] for k, row in summary.items() if k.startswith("orders ")}
     for i in range(3):
         parts = sum(in_cents[f"orders {s}"][i] for s in rc.STATUSES)
         assert parts == in_cents["orders total"][i]
@@ -420,9 +405,7 @@ def test_workbook_layout(sample: Sample) -> None:
 def test_committed_sample_output_matches_a_fresh_run(sample: Sample) -> None:
     _, out = sample
     committed = HERE / "sample_output"
-    assert sheet_values(committed / "reconciliation.xlsx") == sheet_values(
-        out / "reconciliation.xlsx"
-    )
+    assert sheet_values(committed / "reconciliation.xlsx") == sheet_values(out / "reconciliation.xlsx")
     assert (committed / "REPORT.md").read_text("utf-8") == (out / "REPORT.md").read_text("utf-8")
 
 
@@ -450,24 +433,30 @@ def readme_claims(res: dict[str, Any], tolerant: dict[str, Any]) -> list[str]:
     return [
         f"{n['orders_in']} orders and {n['payments_in']} payment rows reconciled",
         f"{n['exceptions']} exceptions for a person to decide",
-        (f"{n['orders_in']} order rows, {n['payments_in']} payment rows and "
-        f"{n['customers_in']} CRM rows"),
-        (f"{by['paid']} paid, {by['unpaid']} unpaid, {by['underpaid']} underpaid, "
-        f"{by['overpaid']} overpaid, {by['refunded']} refunded"),
-        (f"{n['payments_linked']} payment rows linked to an order, "
-        f"{n['payments_not_linked']} not linked"),
+        (f"{n['orders_in']} order rows, {n['payments_in']} payment rows and {n['customers_in']} CRM rows"),
+        (
+            f"{by['paid']} paid, {by['unpaid']} unpaid, {by['underpaid']} underpaid, "
+            f"{by['overpaid']} overpaid, {by['refunded']} refunded"
+        ),
+        (f"{n['payments_linked']} payment rows linked to an order, {n['payments_not_linked']} not linked"),
         f"{sum('no reconciled order' in r for r in reasons)} point to order numbers that do not",
         f"{sum('not an order number' in r for r in reasons)} carries an invoice number",
         f"{sum('already counted' in r for r in reasons)} is a repeated export row",
-        (f"the {n['payments_not_linked']} payments above, {by['underpaid']} underpaid orders, "
-        f"{by['overpaid']} overpaid order (paid twice) and {no_customer} order whose customer"),
+        (
+            f"the {n['payments_not_linked']} payments above, {by['underpaid']} underpaid orders, "
+            f"{by['overpaid']} overpaid order (paid twice) and {no_customer} order whose customer"
+        ),
         f"{smallest[1]}, is EUR {-smallest[3]} short",
         f"default tolerance of {rc.CONFIG['amount_tolerance_cents']} cents",
-        (f"`--tolerance-cents 5` gives {len(tolerant['by_status']['paid'])} paid and "
-        f"{tolerant['counts']['exceptions']} exceptions"),
-        (f"the {n['customers_in']} CRM rows are {n['customers_unique']} customers; "
-        f"{len({d[0] for d in res['duplicates']})} customers had more than one record "
-        f"({len(res['duplicates'])} rows)"),
+        (
+            f"`--tolerance-cents 5` gives {len(tolerant['by_status']['paid'])} paid and "
+            f"{tolerant['counts']['exceptions']} exceptions"
+        ),
+        (
+            f"the {n['customers_in']} CRM rows are {n['customers_unique']} customers; "
+            f"{len({d[0] for d in res['duplicates']})} customers had more than one record "
+            f"({len(res['duplicates'])} rows)"
+        ),
         f"order totals EUR {money['orders total'][0]}",
         f"linked payments EUR {money['orders total'][1]}",
         f"payments not linked EUR {money['payment rows not linked (exceptions)'][0]}",
@@ -480,9 +469,7 @@ def readme_claims(res: dict[str, Any], tolerant: dict[str, Any]) -> list[str]:
 def test_every_number_in_the_readme_is_reproduced(sample: Sample, tmp_path: Path) -> None:
     res, _ = sample
     tolerant = run(tmp_path / "out", "--tolerance-cents", "5")
-    words = " ".join(
-        (HERE / name).read_text("utf-8") for name in ("README.md", "README.de.md")
-    ).split()
+    words = " ".join((HERE / name).read_text("utf-8") for name in ("README.md", "README.de.md")).split()
     text = " ".join(words)
     claims = readme_claims(res, tolerant)
     for claim in claims:

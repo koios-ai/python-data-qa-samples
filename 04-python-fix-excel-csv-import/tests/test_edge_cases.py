@@ -94,8 +94,7 @@ def test_parse_date_rejects(raw: str) -> None:
 def test_quoted_field_containing_semicolons(tmp_path: Path) -> None:
     path = write(
         tmp_path,
-        'date;category;amount\n03.04.2026;"Reisekosten; Bahn; Hamburg";"1.234,56"\n'
-        "04.04.2026;Software;49\n",
+        'date;category;amount\n03.04.2026;"Reisekosten; Bahn; Hamburg";"1.234,56"\n04.04.2026;Software;49\n',
     )
     result = after.monthly_totals(path)
     assert result.delimiter == ";"

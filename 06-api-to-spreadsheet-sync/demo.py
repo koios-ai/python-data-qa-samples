@@ -32,9 +32,7 @@ class LineHandler(logging.Handler):
         self.lines.append(f"{record.levelname} {record.getMessage()}")
 
 
-def run_demo(
-    out_dir: Path, sleep: Callable[[float], None] = time.sleep
-) -> tuple[list[Stats], list[str]]:
+def run_demo(out_dir: Path, sleep: Callable[[float], None] = time.sleep) -> tuple[list[Stats], list[str]]:
     out_dir.mkdir(parents=True, exist_ok=True)
     for name in ("tickets.xlsx", "sync_state.json"):
         (out_dir / name).unlink(missing_ok=True)

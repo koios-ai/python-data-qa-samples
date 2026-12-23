@@ -54,31 +54,47 @@ CONFIG: dict[str, Any] = {
 }
 STATUSES = ("paid", "unpaid", "underpaid", "overpaid", "refunded")
 RULES = [
-    ("Order numbers are compared after removing spaces, upper/lower case, the prefixes 'SO-', "
-    "'SO ', '#' and 'Order', and leading zeros: '#1042', '1042', 'SO-1042' and 'so-01042' are "
-    "the same order. Any other text is not read as an order number."),
+    (
+        "Order numbers are compared after removing spaces, upper/lower case, the prefixes 'SO-', "
+        "'SO ', '#' and 'Order', and leading zeros: '#1042', '1042', 'SO-1042' and 'so-01042' are "
+        "the same order. Any other text is not read as an order number."
+    ),
     "E-mail addresses are compared after removing all spaces and converting to lower case.",
-    ("CRM rows with the same cleaned e-mail are one customer. The row with the lowest Customer ID "
-    "is kept; an empty name or city is taken from the next row in ID order."),
+    (
+        "CRM rows with the same cleaned e-mail are one customer. The row with the lowest Customer ID "
+        "is kept; an empty name or city is taken from the next row in ID order."
+    ),
     "An order is linked to a customer only by exact cleaned e-mail. Names are never compared.",
-    ("A payment is linked to an order only by its cleaned reference. Amounts and dates are never "
-    "used to guess an order."),
-    ("An order row is not reconciled (exception) if its number is unreadable or appears twice, or "
-    "its total is unreadable."),
-    ("A payment row is not linked (exception) if its transaction ID is missing or already counted, "
-    "its amount is unreadable, its currency is not {currency}, or its reference is not exactly "
-    "one reconciled order."),
-    ("Rows with type 'refund' count as money returned (negative), whatever sign the export uses. "
-    "Rows of any other type than {type_list} (for example chargebacks or fees) are not linked "
-    "and go to exceptions."),
-    ("Status, with a tolerance of {amount_tolerance_cents} cent(s): unpaid = no linked payment; "
-    "refunded = has a refund and net received is 0.00; paid = net received equals the order "
-    "total within the tolerance; underpaid / overpaid = net received is below / above it."),
+    (
+        "A payment is linked to an order only by its cleaned reference. Amounts and dates are never "
+        "used to guess an order."
+    ),
+    (
+        "An order row is not reconciled (exception) if its number is unreadable or appears twice, or "
+        "its total is unreadable."
+    ),
+    (
+        "A payment row is not linked (exception) if its transaction ID is missing or already counted, "
+        "its amount is unreadable, its currency is not {currency}, or its reference is not exactly "
+        "one reconciled order."
+    ),
+    (
+        "Rows with type 'refund' count as money returned (negative), whatever sign the export uses. "
+        "Rows of any other type than {type_list} (for example chargebacks or fees) are not linked "
+        "and go to exceptions."
+    ),
+    (
+        "Status, with a tolerance of {amount_tolerance_cents} cent(s): unpaid = no linked payment; "
+        "refunded = has a refund and net received is 0.00; paid = net received equals the order "
+        "total within the tolerance; underpaid / overpaid = net received is below / above it."
+    ),
     "Underpaid, overpaid and customer-not-in-CRM orders are also listed as exceptions.",
     "All amounts are calculated in whole cents, so every total is exact.",
-    ("Check: the order IDs and transaction IDs written to orders_reconciled and exceptions are "
-    "counted again and compared with the input files; each ID must appear exactly as often as "
-    "in the input."),
+    (
+        "Check: the order IDs and transaction IDs written to orders_reconciled and exceptions are "
+        "counted again and compared with the input files; each ID must appear exactly as often as "
+        "in the input."
+    ),
 ]
 LEDGER_COLUMNS = (
     "order_id order_no order_date customer_id customer_name customer_email city "
@@ -142,9 +158,7 @@ def eur(cents: int) -> Decimal:
     return Decimal(cents).scaleb(-2)
 
 
-def read_table(
-    path: Path, columns: dict[str, str], delimiter: str = ",", encoding: str = "utf-8-sig"
-) -> list[Record]:
+def read_table(path: Path, columns: dict[str, str], delimiter: str = ",", encoding: str = "utf-8-sig") -> list[Record]:
     """Rows of a .csv or .xlsx file as dicts keyed by our column names, plus "row"."""
     raw: list[Row]
     if path.suffix.lower() == ".csv":
@@ -320,8 +334,7 @@ def appears_once(
     written_tx += [e[1] for e in exceptions if e[0] == "payment not linked"]
     return {
         "orders_once": Counter(written_orders) == Counter(str(o["id"]).strip() for o in orders),
-        "payments_once": Counter(written_tx)
-        == Counter(str(p["id"] or "").strip() for p in payments),
+        "payments_once": Counter(written_tx) == Counter(str(p["id"] or "").strip() for p in payments),
     }
 
 
@@ -329,9 +342,7 @@ def appears_once(
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
-def add_sheet(
-    wb: Workbook, title: str, header: list[str], rows: list[Row], autofilter: bool = True
-) -> None:
+def add_sheet(wb: Workbook, title: str, header: list[str], rows: list[Row], autofilter: bool = True) -> None:
     ws = wb.create_sheet(title)
     for row in [header, *rows]:
         ws.append(row)
@@ -406,19 +417,21 @@ def write_outputs(res: dict[str, Any], cfg: dict[str, Any], out: Path, names: li
         ) from None
 
     n, once = res["counts"], res["orders_once"] and res["payments_once"]
-    lines = [
-        f"# Reconciliation report\n\nInputs: {', '.join(names)}. Workbook: `reconciliation.xlsx`."
-    ]
+    lines = [f"# Reconciliation report\n\nInputs: {', '.join(names)}. Workbook: `reconciliation.xlsx`."]
     lines += ["", "| Status | Orders | Order total EUR | Received EUR |", "|---|---:|---:|---:|"]
     for row in summary_rows(res)[: len(STATUSES) + 1]:
         lines.append(f"| {row[0][7:]} | {row[1]} | {row[2]:,.2f} | {row[3]:,.2f} |")
     lines += [
         "",
         f"- {n['payments_linked']} of {n['payments_in']} payment rows are linked to an order.",
-        (f"- Every order ID and transaction ID appears in the output exactly as often as in the "
-        f"input: {'yes' if once else 'NO, see summary'}."),
-        (f"- The CRM has {n['customers_in']} rows for {n['customers_unique']} customers. "
-        "Duplicates are listed in `customer_duplicates`."),
+        (
+            f"- Every order ID and transaction ID appears in the output exactly as often as in the "
+            f"input: {'yes' if once else 'NO, see summary'}."
+        ),
+        (
+            f"- The CRM has {n['customers_in']} rows for {n['customers_unique']} customers. "
+            "Duplicates are listed in `customer_duplicates`."
+        ),
         f"\n## {n['exceptions']} items to decide (sheet `exceptions`)\n",
     ]
     for i, (kind, record, reason, amount, action) in enumerate(res["exceptions"], 1):

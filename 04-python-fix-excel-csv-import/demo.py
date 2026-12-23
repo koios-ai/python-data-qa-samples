@@ -122,9 +122,7 @@ def build(out_dir: Path, label: str | None = None) -> Path:
             command = " ".join(["python", AFTER, source, *args, "--out", shown])
             after_log.append(transcript(command, proc))
             after_cells.append(describe_after(args, proc))
-        (out_dir / "after" / f"{stem}.txt").write_text(
-            "\n".join(after_log), encoding="utf-8", newline="\n"
-        )
+        (out_dir / "after" / f"{stem}.txt").write_text("\n".join(after_log), encoding="utf-8", newline="\n")
         correct = fixture.expected_total or "cannot be known until line 4 is corrected"
         rows.append(
             f"| `{fixture.name}` | {fixture.saved_as} | {describe_before(fixture, before)} "

@@ -108,9 +108,7 @@ def test_endless_next_page_is_stopped(tmp_path: Path, monkeypatch: pytest.Monkey
 def test_malformed_payload_fails_cleanly(tmp_path: Path) -> None:
     for body in (b"not json", b'{"items": []}', b'{"data": [{"subject": "no id"}]}'):
         with pytest.raises(SyncError):
-            run_sync(
-                make_cfg(tmp_path), "t", transport=lambda *a, b=body: (200, {}, b), sleep=Sleeps()
-            )
+            run_sync(make_cfg(tmp_path), "t", transport=lambda *a, b=body: (200, {}, b), sleep=Sleeps())
     assert not make_cfg(tmp_path).workbook.exists()
 
 
@@ -373,13 +371,11 @@ def test_timestamps_with_offsets_are_stored_as_utc(tmp_path: Path) -> None:
 
 def test_daily_summary_counts_by_status_and_priority(tmp_path: Path) -> None:
     cfg = make_cfg(tmp_path)
-    api = FakeApi(
-        [
-            ticket(1, "2026-11-02T09:00:00Z", priority="high"),
-            ticket(2, "2026-11-02T10:00:00Z", status="solved"),
-            ticket(3, "2026-11-03T09:00:00Z", status="on-hold"),
-        ]
-    )
+    api = FakeApi([
+        ticket(1, "2026-11-02T09:00:00Z", priority="high"),
+        ticket(2, "2026-11-02T10:00:00Z", status="solved"),
+        ticket(3, "2026-11-03T09:00:00Z", status="on-hold"),
+    ])
     sync_once(cfg, api)
     ws = load_workbook(cfg.workbook)["daily_summary"]
     rows = list(ws.iter_rows(values_only=True))
@@ -418,7 +414,9 @@ def test_urllib_transport_against_local_http_server(tmp_path: Path) -> None:
 # --- review follow-ups --------------------------------------------------------------------
 
 
-def test_missing_workbook_with_saved_state_triggers_a_full_sync(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+def test_missing_workbook_with_saved_state_triggers_a_full_sync(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     cfg = make_cfg(tmp_path)
     api = FakeApi(load_fixture("tickets_day1.json"))
     sync_once(cfg, api)

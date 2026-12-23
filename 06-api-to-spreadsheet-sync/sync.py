@@ -168,9 +168,7 @@ def retry_delay(attempt: int, headers: Headers, cfg: Config) -> float:
     return min(delay, cfg.max_wait)
 
 
-def get_json(
-    url: str, cfg: Config, token: str, transport: Transport, sleep: Sleep, stats: Stats
-) -> Any:
+def get_json(url: str, cfg: Config, token: str, transport: Transport, sleep: Sleep, stats: Stats) -> Any:
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
     where = urlsplit(url).path + "?" + urlsplit(url).query  # log neither host nor token
     for attempt in range(cfg.max_retries + 1):

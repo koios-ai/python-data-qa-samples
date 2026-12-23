@@ -55,29 +55,34 @@ def run(out_dir: Path) -> dict[str, Any]:
         "retry_orders": len(retry_rows),
         "retry_requests": len(flaky_api.calls),
     }
-    summary = "\n".join(
-        [
-            "Order export: original script vs fixed script (offline fake API,",
-            "page size capped at 100, script requests 500 per page)",
-            "",
-            (f"Orders in the API:       {numbers['api_orders']:>4}"
-            f"   EUR {numbers['api_eur']:>10,.2f}"),
-            (f"Original script CSV:     {numbers['before_orders']:>4}"
+    summary = "\n".join([
+        "Order export: original script vs fixed script (offline fake API,",
+        "page size capped at 100, script requests 500 per page)",
+        "",
+        (f"Orders in the API:       {numbers['api_orders']:>4}   EUR {numbers['api_eur']:>10,.2f}"),
+        (
+            f"Original script CSV:     {numbers['before_orders']:>4}"
             f"   EUR {numbers['before_eur']:>10,.2f}"
-            f"   ({numbers['before_requests']} API request)"),
-            (f"Fixed script CSV:        {numbers['after_orders']:>4}"
+            f"   ({numbers['before_requests']} API request)"
+        ),
+        (
+            f"Fixed script CSV:        {numbers['after_orders']:>4}"
             f"   EUR {numbers['after_eur']:>10,.2f}"
-            f"   ({numbers['after_requests']} API requests)"),
-            (f"Missing from original:   {numbers['missing_orders']:>4}"
+            f"   ({numbers['after_requests']} API requests)"
+        ),
+        (
+            f"Missing from original:   {numbers['missing_orders']:>4}"
             f"   EUR {numbers['missing_eur']:>10,.2f}"
-            f"   ({numbers['missing_first']} to {numbers['missing_last']})"),
-            "",
-            "Retry check: one simulated HTTP 503 on request 2.",
-            (f"Fixed script retried and exported {numbers['retry_orders']} orders"
-            f" in {numbers['retry_requests']} requests."),
-            "",
-        ]
-    )
+            f"   ({numbers['missing_first']} to {numbers['missing_last']})"
+        ),
+        "",
+        "Retry check: one simulated HTTP 503 on request 2.",
+        (
+            f"Fixed script retried and exported {numbers['retry_orders']} orders"
+            f" in {numbers['retry_requests']} requests."
+        ),
+        "",
+    ])
     (out_dir / "summary.txt").write_text(summary, encoding="utf-8", newline="\n")
     return numbers
 

@@ -64,9 +64,7 @@ class Outcome:
 CheckFunction = Callable[..., Outcome]
 
 
-def make_registry() -> tuple[
-    list[CheckSpec], Callable[..., Callable[[CheckFunction], CheckFunction]]
-]:
+def make_registry() -> tuple[list[CheckSpec], Callable[..., Callable[[CheckFunction], CheckFunction]]]:
     """Return an empty registry and a decorator that adds a check function to it."""
     registry: list[CheckSpec] = []
 
@@ -139,21 +137,19 @@ def derive_bugs(checks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     failed.sort(key=lambda c: SEVERITIES.index(c["severity"]))
     bugs = []
     for n, c in enumerate(failed, 1):
-        bugs.append(
-            {
-                "id": f"B{n}",
-                "check_id": c["id"],
-                "severity": c["severity"],
-                "area": c["area"],
-                "viewport": c["viewport"],
-                "title": c["bug"]["title"],
-                "steps": c["steps"],
-                "expected": c["expected"],
-                "actual": c["bug"]["actual"],
-                "impact": c["bug"]["impact"],
-                "screenshot": c.get("screenshot"),
-            }
-        )
+        bugs.append({
+            "id": f"B{n}",
+            "check_id": c["id"],
+            "severity": c["severity"],
+            "area": c["area"],
+            "viewport": c["viewport"],
+            "title": c["bug"]["title"],
+            "steps": c["steps"],
+            "expected": c["expected"],
+            "actual": c["bug"]["actual"],
+            "impact": c["bug"]["impact"],
+            "screenshot": c.get("screenshot"),
+        })
     return bugs
 
 
@@ -204,8 +200,7 @@ def render_report(results: dict[str, Any]) -> str:
         f"- Browser: {results['browser']}",
         f"- Viewports: {'; '.join(results['viewports'])}",
         f"- Target: {results['target_label']}",
-        "- Start page as tested: "
-        + ", ".join(f"[{name}](screenshots/overview-{name}.png)" for name in VIEWPORTS),
+        "- Start page as tested: " + ", ".join(f"[{name}](screenshots/overview-{name}.png)" for name in VIEWPORTS),
         "",
         "## Fix these first",
         "",

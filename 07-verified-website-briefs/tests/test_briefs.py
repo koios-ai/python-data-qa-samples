@@ -167,9 +167,7 @@ def test_claim_with_a_number_missing_from_its_sentence_is_dropped() -> None:
     assert "number" in fact.reason
 
 
-@pytest.mark.parametrize(
-    "claim", ["Market leader in luxury furniture", "Does not supply 85 offices"]
-)
+@pytest.mark.parametrize("claim", ["Market leader in luxury furniture", "Does not supply 85 offices"])
 def test_claim_must_match_its_own_sentence(claim: str) -> None:
     assert isinstance(check_fact(proposed(claim, "We supply 85 offices"), PAGES), DroppedFact)
 
@@ -275,9 +273,7 @@ def test_second_about_address_is_tried() -> None:
 def test_redirects_are_followed_and_the_final_address_is_shown() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "a.test":
-            return httpx.Response(
-                301, headers={"location": f"https://www.a.test{request.url.path}"}
-            )
+            return httpx.Response(301, headers={"location": f"https://www.a.test{request.url.path}"})
         return httpx.Response(200, text=LONG)
 
     [brief], _ = run(handler, {"acme": "a.test"})  # a bare domain works too
@@ -297,9 +293,7 @@ def test_robots_txt_is_respected() -> None:
 def test_robots_txt_is_found_behind_a_redirect() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "a.test":
-            return httpx.Response(
-                301, headers={"location": f"https://www.a.test{request.url.path}"}
-            )
+            return httpx.Response(301, headers={"location": f"https://www.a.test{request.url.path}"})
         if request.url.path == "/robots.txt":
             return httpx.Response(200, text="User-agent: *\nDisallow: /")
         return httpx.Response(200, text=LONG)
@@ -351,9 +345,7 @@ def test_busy_model_is_retried_and_malformed_facts_are_dropped() -> None:
 
 
 def test_empty_site_is_rendered_in_the_browser() -> None:
-    [brief], _ = run(
-        lambda r: httpx.Response(200, text="<div id='app'></div>"), {"a": "https://a.test"}
-    )
+    [brief], _ = run(lambda r: httpx.Response(200, text="<div id='app'></div>"), {"a": "https://a.test"})
     assert brief.rendered_pages == ["/", "/about"] and brief.status == "ok"
 
 

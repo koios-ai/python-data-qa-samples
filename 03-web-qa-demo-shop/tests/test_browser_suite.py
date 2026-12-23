@@ -37,7 +37,9 @@ def qa_run_module() -> ModuleType:
     return qa_run
 
 
-def test_seeded_shop_yields_the_reported_bugs(qa_run_module: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_seeded_shop_yields_the_reported_bugs(
+    qa_run_module: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     out = tmp_path / "seeded"
     argv = ["--out", str(out)] + (["--channel", CHANNEL] if CHANNEL else [])
     assert qa_run_module.main(argv) == 0

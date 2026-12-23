@@ -65,16 +65,19 @@ TARGETS = {
     },
 }
 SCOPE = [
-    ("Flows: product search, basket (add item, change quantity), newsletter sign-up, "
-    "footer links, basket layout on a phone-sized screen."),
-    ("Checks are scripted with Playwright and run in a real browser engine. "
-    "AI coding tools did most of the implementation of the checks and the report "
-    "template; every result below is generated from the recorded run."),
+    (
+        "Flows: product search, basket (add item, change quantity), newsletter sign-up, "
+        "footer links, basket layout on a phone-sized screen."
+    ),
+    (
+        "Checks are scripted with Playwright and run in a real browser engine. "
+        "AI coding tools did most of the implementation of the checks and the report "
+        "template; every result below is generated from the recorded run."
+    ),
     "Each check starts from a fresh browser context, so one failure cannot hide another.",
 ]
 LIMITATIONS = [
-    ("The Fernbrook Demo Shop was built for this sample, with bugs seeded on purpose. "
-    "It is not a client site."),
+    ("The Fernbrook Demo Shop was built for this sample, with bugs seeded on purpose. It is not a client site."),
     "Phone results use viewport and touch emulation in a desktop browser engine, not real devices.",
     "One browser engine per run. Other browsers are not covered unless requested.",
     "No security, load, accessibility audit or payment testing.",
@@ -182,8 +185,7 @@ def add_item_updates_total(page: Page) -> Outcome:
     expected="The line and the basket total both show €48.00.",
     severity="High",
     bug_title="Total does not update when the quantity changes",
-    impact="Customers see a wrong total right before checkout; likely to cause "
-    "abandoned orders and support tickets.",
+    impact="Customers see a wrong total right before checkout; likely to cause abandoned orders and support tickets.",
 )
 def quantity_change_updates_total(page: Page) -> Outcome:
     page.locator('.card[data-id="monstera"] button').click()
@@ -254,8 +256,7 @@ def empty_email_rejected(page: Page) -> Outcome:
     expected="An error asks for a valid email address.",
     severity="Medium",
     bug_title="Incomplete email addresses are accepted",
-    impact="Invalid addresses enter the mailing list; the welcome email bounces "
-    "and the subscriber is lost.",
+    impact="Invalid addresses enter the mailing list; the welcome email bounces and the subscriber is lost.",
 )
 def incomplete_email_rejected(page: Page) -> Outcome:
     msg = _subscribe(page, "name@")
@@ -315,8 +316,7 @@ def faq_link_opens(page: Page) -> Outcome:
     expected="The shipping and returns policy opens (HTTP 200).",
     severity="Low",
     bug_title="'Shipping & returns' link leads to a missing page",
-    impact="Buyers cannot check delivery costs or return rules, a common reason "
-    "to leave before paying.",
+    impact="Buyers cannot check delivery costs or return rules, a common reason to leave before paying.",
 )
 def shipping_link_opens(page: Page) -> Outcome:
     href, status = _follow_footer_link(page, "Shipping & returns")
@@ -467,9 +467,7 @@ def run_suite(target: str = "seeded", out: Path | None = None, channel: str | No
     cfg = TARGETS[target]
     out = Path(out) if out else HERE / cfg["out"]
     if out.exists() and any(out.iterdir()):
-        raise FileExistsError(
-            f"{out} is not empty. Choose a new folder with --out; existing files are kept."
-        )
+        raise FileExistsError(f"{out} is not empty. Choose a new folder with --out; existing files are kept.")
     from playwright.sync_api import sync_playwright
 
     shots = out / "screenshots"

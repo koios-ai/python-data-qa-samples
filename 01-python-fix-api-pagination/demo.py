@@ -7,17 +7,18 @@ Writes before_orders.csv, after_orders.csv and summary.txt.
 import sys
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 from after import export_orders as after
 from before import export_orders as before
 from fake_api import FakeOrdersAPI, load_orders
 
 
-def eur(orders: list[dict]) -> Decimal:
+def eur(orders: list[dict[str, Any]]) -> Decimal:
     return sum((Decimal(order["total_eur"]) for order in orders), Decimal("0"))
 
 
-def run(out_dir: Path) -> dict:
+def run(out_dir: Path) -> dict[str, Any]:
     """Run both versions, write the outputs and return the numbers."""
     if out_dir.exists() and any(out_dir.iterdir()):
         raise FileExistsError(f"{out_dir} is not empty; choose a new directory")
@@ -59,21 +60,21 @@ def run(out_dir: Path) -> dict:
             "Order export: original script vs fixed script (offline fake API,",
             "page size capped at 100, script requests 500 per page)",
             "",
-            f"Orders in the API:       {numbers['api_orders']:>4}"
-            f"   EUR {numbers['api_eur']:>10,.2f}",
-            f"Original script CSV:     {numbers['before_orders']:>4}"
+            (f"Orders in the API:       {numbers['api_orders']:>4}"
+            f"   EUR {numbers['api_eur']:>10,.2f}"),
+            (f"Original script CSV:     {numbers['before_orders']:>4}"
             f"   EUR {numbers['before_eur']:>10,.2f}"
-            f"   ({numbers['before_requests']} API request)",
-            f"Fixed script CSV:        {numbers['after_orders']:>4}"
+            f"   ({numbers['before_requests']} API request)"),
+            (f"Fixed script CSV:        {numbers['after_orders']:>4}"
             f"   EUR {numbers['after_eur']:>10,.2f}"
-            f"   ({numbers['after_requests']} API requests)",
-            f"Missing from original:   {numbers['missing_orders']:>4}"
+            f"   ({numbers['after_requests']} API requests)"),
+            (f"Missing from original:   {numbers['missing_orders']:>4}"
             f"   EUR {numbers['missing_eur']:>10,.2f}"
-            f"   ({numbers['missing_first']} to {numbers['missing_last']})",
+            f"   ({numbers['missing_first']} to {numbers['missing_last']})"),
             "",
             "Retry check: one simulated HTTP 503 on request 2.",
-            f"Fixed script retried and exported {numbers['retry_orders']} orders"
-            f" in {numbers['retry_requests']} requests.",
+            (f"Fixed script retried and exported {numbers['retry_orders']} orders"
+            f" in {numbers['retry_requests']} requests."),
             "",
         ]
     )

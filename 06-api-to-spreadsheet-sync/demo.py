@@ -12,6 +12,7 @@ import dataclasses
 import logging
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from fake_api import DEFAULT_TOKEN, FakeApi, load_fixture, serve
@@ -20,13 +21,25 @@ from sync import Stats, load_config, run_sync
 HERE = Path(__file__).resolve().parent
 
 
-def run_demo(out_dir: Path, sleep=time.sleep) -> tuple[list[Stats], list[str]]:
+class LineHandler(logging.Handler):
+    """Collect each log record as one line of text."""
+
+    def __init__(self, lines: list[str]) -> None:
+        super().__init__()
+        self.lines = lines
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.lines.append(f"{record.levelname} {record.getMessage()}")
+
+
+def run_demo(
+    out_dir: Path, sleep: Callable[[float], None] = time.sleep
+) -> tuple[list[Stats], list[str]]:
     out_dir.mkdir(parents=True, exist_ok=True)
     for name in ("tickets.xlsx", "sync_state.json"):
         (out_dir / name).unlink(missing_ok=True)
     lines: list[str] = []
-    handler = logging.Handler()
-    handler.emit = lambda record: lines.append(f"{record.levelname} {record.getMessage()}")
+    handler = LineHandler(lines)
     logger = logging.getLogger("sync")
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
@@ -41,7 +54,7 @@ def run_demo(out_dir: Path, sleep=time.sleep) -> tuple[list[Stats], list[str]]:
         )
         token = DEFAULT_TOKEN  # the fake API's demo token; sync.py reads a real one from the env
         api.faults.append((2, 429, {"Retry-After": "1"}))
-        runs = []
+        runs: list[Stats] = []
         for label in ("first sync, empty workbook", "8 new and 3 changed tickets", "no changes"):
             if len(runs) == 1:
                 api.upsert(load_fixture("changes_day2.json"))

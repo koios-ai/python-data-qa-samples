@@ -5,7 +5,23 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 [tool.ruff]
+line-length = 120
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP"]
+select = ["E", "F", "W", "I", "B", "UP", "ISC004"]
+preview = true
+explicit-preview-rules = true
+
+[tool.ruff.format]
+preview = true
+
+[tool.mypy]
+strict = true
+warn_unreachable = true
+explicit_package_bases = true
+
+# The original script stays as it was delivered; only the fixed one is checked.
+[[tool.mypy.overrides]]
+module = "before.*"
+ignore_errors = true

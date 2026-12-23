@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -19,7 +21,7 @@ CHANNEL = os.environ.get("QA_CHANNEL") or None
 
 
 @pytest.fixture(scope="module")
-def qa_run_module():
+def qa_run_module() -> ModuleType:
     sync_api = pytest.importorskip("playwright.sync_api", reason="playwright is not installed")
     try:
         with sync_api.sync_playwright() as pw:
@@ -35,7 +37,7 @@ def qa_run_module():
     return qa_run
 
 
-def test_seeded_shop_yields_the_reported_bugs(qa_run_module, tmp_path, capsys):
+def test_seeded_shop_yields_the_reported_bugs(qa_run_module: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     out = tmp_path / "seeded"
     argv = ["--out", str(out)] + (["--channel", CHANNEL] if CHANNEL else [])
     assert qa_run_module.main(argv) == 0
@@ -56,7 +58,7 @@ def test_seeded_shop_yields_the_reported_bugs(qa_run_module, tmp_path, capsys):
     assert (out / "QA_REPORT.md").is_file() and (out / "REGRESSION_CHECKLIST.md").is_file()
 
 
-def test_fixed_shop_passes_every_check_on_retest(qa_run_module, tmp_path):
+def test_fixed_shop_passes_every_check_on_retest(qa_run_module: ModuleType, tmp_path: Path) -> None:
     results = qa_run_module.run_suite("fixed", tmp_path / "fixed", CHANNEL)
     summary = results["summary"]
     assert {k: summary[k] for k in expected.FIXED} == expected.FIXED

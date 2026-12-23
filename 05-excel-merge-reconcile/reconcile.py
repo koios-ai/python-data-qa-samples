@@ -14,13 +14,17 @@ from collections import Counter, defaultdict
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import Any
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+Row = list[Any]  # one sheet row: text, numbers, dates and empty cells mixed
+Record = dict[str, Any]  # one export row, keyed by our column names
+
 # --- Configuration: edit here when an export changes ------------------------
-CONFIG = {
+CONFIG: dict[str, Any] = {
     # An order number is digits, optionally after "SO-", "SO ", "#" or "Order".
     "id_pattern": r"^(?:SO[-\s]?|ORDER\s*#?\s*|#)?(\d{1,9})$",
     # Allowed gap between received and due amount for "paid", in cents.
@@ -50,31 +54,31 @@ CONFIG = {
 }
 STATUSES = ("paid", "unpaid", "underpaid", "overpaid", "refunded")
 RULES = [
-    "Order numbers are compared after removing spaces, upper/lower case, the prefixes 'SO-', "
+    ("Order numbers are compared after removing spaces, upper/lower case, the prefixes 'SO-', "
     "'SO ', '#' and 'Order', and leading zeros: '#1042', '1042', 'SO-1042' and 'so-01042' are "
-    "the same order. Any other text is not read as an order number.",
+    "the same order. Any other text is not read as an order number."),
     "E-mail addresses are compared after removing all spaces and converting to lower case.",
-    "CRM rows with the same cleaned e-mail are one customer. The row with the lowest Customer ID "
-    "is kept; an empty name or city is taken from the next row in ID order.",
+    ("CRM rows with the same cleaned e-mail are one customer. The row with the lowest Customer ID "
+    "is kept; an empty name or city is taken from the next row in ID order."),
     "An order is linked to a customer only by exact cleaned e-mail. Names are never compared.",
-    "A payment is linked to an order only by its cleaned reference. Amounts and dates are never "
-    "used to guess an order.",
-    "An order row is not reconciled (exception) if its number is unreadable or appears twice, or "
-    "its total is unreadable.",
-    "A payment row is not linked (exception) if its transaction ID is missing or already counted, "
+    ("A payment is linked to an order only by its cleaned reference. Amounts and dates are never "
+    "used to guess an order."),
+    ("An order row is not reconciled (exception) if its number is unreadable or appears twice, or "
+    "its total is unreadable."),
+    ("A payment row is not linked (exception) if its transaction ID is missing or already counted, "
     "its amount is unreadable, its currency is not {currency}, or its reference is not exactly "
-    "one reconciled order.",
-    "Rows with type 'refund' count as money returned (negative), whatever sign the export uses. "
+    "one reconciled order."),
+    ("Rows with type 'refund' count as money returned (negative), whatever sign the export uses. "
     "Rows of any other type than {type_list} (for example chargebacks or fees) are not linked "
-    "and go to exceptions.",
-    "Status, with a tolerance of {amount_tolerance_cents} cent(s): unpaid = no linked payment; "
+    "and go to exceptions."),
+    ("Status, with a tolerance of {amount_tolerance_cents} cent(s): unpaid = no linked payment; "
     "refunded = has a refund and net received is 0.00; paid = net received equals the order "
-    "total within the tolerance; underpaid / overpaid = net received is below / above it.",
+    "total within the tolerance; underpaid / overpaid = net received is below / above it."),
     "Underpaid, overpaid and customer-not-in-CRM orders are also listed as exceptions.",
     "All amounts are calculated in whole cents, so every total is exact.",
-    "Check: the order IDs and transaction IDs written to orders_reconciled and exceptions are "
+    ("Check: the order IDs and transaction IDs written to orders_reconciled and exceptions are "
     "counted again and compared with the input files; each ID must appear exactly as often as "
-    "in the input.",
+    "in the input."),
 ]
 LEDGER_COLUMNS = (
     "order_id order_no order_date customer_id customer_name customer_email city "
@@ -84,7 +88,7 @@ LEDGER_COLUMNS = (
 
 
 # --- Cleaning helpers --------------------------------------------------------
-def norm_id(value, pattern: str = CONFIG["id_pattern"]) -> str | None:
+def norm_id(value: object, pattern: str = CONFIG["id_pattern"]) -> str | None:
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     if value is None or isinstance(value, bool):
@@ -93,16 +97,16 @@ def norm_id(value, pattern: str = CONFIG["id_pattern"]) -> str | None:
     return str(int(match.group(1))) if match else None
 
 
-def norm_email(value) -> str:
+def norm_email(value: object) -> str:
     return re.sub(r"\s+", "", str(value or "")).lower()
 
 
-def clean_text(value) -> str:
+def clean_text(value: object) -> str:
     text = " ".join(str(value or "").split())
     return text.title() if text.islower() or text.isupper() else text
 
 
-def to_cents(value) -> int | None:
+def to_cents(value: object) -> int | None:
     """Exact cents from 49.9, '49.90' or '49,90'. More than 2 decimals is not guessed."""
     if isinstance(value, bool):
         return None
@@ -116,7 +120,7 @@ def to_cents(value) -> int | None:
         return None
 
 
-def parse_date(value, formats: list[str]) -> date | None:
+def parse_date(value: object, formats: list[str]) -> date | None:
     if isinstance(value, datetime):
         return value.date()
     if isinstance(value, date):
@@ -129,17 +133,20 @@ def parse_date(value, formats: list[str]) -> date | None:
     return None
 
 
-def natural_key(value) -> list:
+def natural_key(value: object) -> list[int | str]:
     """Sort 'C-9' before 'C-10': digit runs compare as numbers."""
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", str(value or ""))]
 
 
-def eur(cents: int | None) -> Decimal | None:
-    return None if cents is None else Decimal(cents).scaleb(-2)
+def eur(cents: int) -> Decimal:
+    return Decimal(cents).scaleb(-2)
 
 
-def read_table(path: Path, columns: dict, delimiter=",", encoding="utf-8-sig") -> list[dict]:
+def read_table(
+    path: Path, columns: dict[str, str], delimiter: str = ",", encoding: str = "utf-8-sig"
+) -> list[Record]:
     """Rows of a .csv or .xlsx file as dicts keyed by our column names, plus "row"."""
+    raw: list[Row]
     if path.suffix.lower() == ".csv":
         try:
             with open(path, newline="", encoding=encoding) as handle:
@@ -158,7 +165,7 @@ def read_table(path: Path, columns: dict, delimiter=",", encoding="utf-8-sig") -
     if missing:
         raise SystemExit(f"{path.name}: missing column(s) {missing}; found {header}")
     pos = {key: header.index(name) for key, name in columns.items()}
-    rows = []
+    rows: list[Record] = []
     for number, values in enumerate(raw[1:], start=2):
         if any(v not in (None, "") for v in values):
             rows.append({k: values[i] if i < len(values) else None for k, i in pos.items()})
@@ -167,12 +174,18 @@ def read_table(path: Path, columns: dict, delimiter=",", encoding="utf-8-sig") -
 
 
 # --- Matching ----------------------------------------------------------------
-def reconcile(orders: list, payments: list, customers: list, cfg: dict = CONFIG) -> dict:
+def reconcile(
+    orders: list[Record],
+    payments: list[Record],
+    customers: list[Record],
+    cfg: dict[str, Any] = CONFIG,
+) -> dict[str, Any]:
     tol, pattern, fmts = cfg["amount_tolerance_cents"], cfg["id_pattern"], cfg["date_formats"]
-    exceptions = []
+    exceptions: list[Row] = []
 
-    def flag(kind, record, reason, action, cents=None):
-        exceptions.append([kind, str(record).strip(), reason, eur(cents), action])
+    def flag(kind: str, record: object, reason: str, action: str, cents: int | None = None) -> None:
+        amount = None if cents is None else eur(cents)
+        exceptions.append([kind, str(record).strip(), reason, amount, action])
 
     # Customers: one record per cleaned e-mail, lowest Customer ID kept.
     groups = defaultdict(list)
@@ -181,7 +194,8 @@ def reconcile(orders: list, payments: list, customers: list, cfg: dict = CONFIG)
             groups[norm_email(c["email"])].append(c)
         else:
             flag("customer record", c["id"], "CRM row has no e-mail", "Add the e-mail in the CRM")
-    crm, duplicates = {}, []
+    crm: dict[str, Row] = {}
+    duplicates: list[Row] = []
     for email, recs in groups.items():
         recs.sort(key=lambda c: natural_key(c["id"]))
         name, city = (next((r[k] for r in recs if clean_text(r[k])), "") for k in ("name", "city"))
@@ -191,10 +205,11 @@ def reconcile(orders: list, payments: list, customers: list, cfg: dict = CONFIG)
             duplicates.append([email, r["id"], r["name"], r["email"], r["city"], result])
 
     # Orders: reconciled only with a readable, unique order number and a readable total.
-    counts = defaultdict(int)
+    counts: defaultdict[str | None, int] = defaultdict(int)
     for o in orders:
         counts[norm_id(o["id"], pattern)] += 1
-    usable, rejected = {}, []
+    usable: dict[str | None, Record] = {}
+    rejected: list[Record] = []
     for o in orders:
         no, cents = norm_id(o["id"], pattern), to_cents(o["total"])
         why = None
@@ -211,7 +226,8 @@ def reconcile(orders: list, payments: list, customers: list, cfg: dict = CONFIG)
             usable[no] = dict(o, no=no, cents=cents, pays=[])
 
     # Payments: linked only by reference to exactly one reconciled order.
-    seen, unlinked = set(), []
+    seen: set[str] = set()
+    unlinked: list[Record] = []
     for p in payments:
         tx, no = str(p["id"] or "").strip(), norm_id(p["reference"], pattern)
         cents, repeated = to_cents(p["amount"]), tx in seen
@@ -244,7 +260,7 @@ def reconcile(orders: list, payments: list, customers: list, cfg: dict = CONFIG)
             usable[no]["pays"].append(dict(p, cents=cents, when=when))
 
     # Status per order.
-    ledger = []
+    ledger: list[Row] = []
     for o in usable.values():
         pays, oid = o["pays"], str(o["id"]).strip()
         net = sum(p["cents"] for p in pays)
@@ -294,7 +310,9 @@ def reconcile(orders: list, payments: list, customers: list, cfg: dict = CONFIG)
     }
 
 
-def appears_once(orders: list, payments: list, ledger: list, exceptions: list) -> dict:
+def appears_once(
+    orders: list[Record], payments: list[Record], ledger: list[Row], exceptions: list[Row]
+) -> dict[str, bool]:
     """Recount the IDs written to the output sheets and compare them with the input files."""
     written_orders = [r[0] for r in ledger]
     written_orders += [e[1] for e in exceptions if e[0] == "order not reconciled"]
@@ -311,7 +329,9 @@ def appears_once(orders: list, payments: list, ledger: list, exceptions: list) -
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
-def add_sheet(wb: Workbook, title: str, header: list, rows: list, autofilter=True) -> None:
+def add_sheet(
+    wb: Workbook, title: str, header: list[str], rows: list[Row], autofilter: bool = True
+) -> None:
     ws = wb.create_sheet(title)
     for row in [header, *rows]:
         ws.append(row)
@@ -335,8 +355,9 @@ def add_sheet(wb: Workbook, title: str, header: list, rows: list, autofilter=Tru
         ws.auto_filter.ref = ws.dimensions
 
 
-def summary_rows(res: dict) -> list:
-    rows, n = [], res["counts"]
+def summary_rows(res: dict[str, Any]) -> list[Row]:
+    n = res["counts"]
+    rows: list[Row] = []
     for status, items in res["by_status"].items():
         due, got = (sum((r[i] for r in items), Decimal("0.00")) for i in (7, 8))
         rows.append([f"orders {status}", len(items), due, got, got - due])
@@ -362,10 +383,10 @@ def summary_rows(res: dict) -> list:
     ]
 
 
-def write_outputs(res: dict, cfg: dict, out: Path, names: list[str]) -> str:
+def write_outputs(res: dict[str, Any], cfg: dict[str, Any], out: Path, names: list[str]) -> str:
     out.mkdir(parents=True, exist_ok=True)
     wb = Workbook()
-    wb.remove(wb.active)
+    wb.remove(wb.worksheets[0])
     money = ["order total EUR", "received EUR", "difference EUR"]
     add_sheet(wb, "summary", ["item", "count", *money], summary_rows(res), autofilter=False)
     add_sheet(wb, "orders_reconciled", LEDGER_COLUMNS, res["ledger"])
@@ -394,10 +415,10 @@ def write_outputs(res: dict, cfg: dict, out: Path, names: list[str]) -> str:
     lines += [
         "",
         f"- {n['payments_linked']} of {n['payments_in']} payment rows are linked to an order.",
-        f"- Every order ID and transaction ID appears in the output exactly as often as in the "
-        f"input: {'yes' if once else 'NO, see summary'}.",
-        f"- The CRM has {n['customers_in']} rows for {n['customers_unique']} customers. "
-        "Duplicates are listed in `customer_duplicates`.",
+        (f"- Every order ID and transaction ID appears in the output exactly as often as in the "
+        f"input: {'yes' if once else 'NO, see summary'}."),
+        (f"- The CRM has {n['customers_in']} rows for {n['customers_unique']} customers. "
+        "Duplicates are listed in `customer_duplicates`."),
         f"\n## {n['exceptions']} items to decide (sheet `exceptions`)\n",
     ]
     for i, (kind, record, reason, amount, action) in enumerate(res["exceptions"], 1):
@@ -410,7 +431,7 @@ def write_outputs(res: dict, cfg: dict, out: Path, names: list[str]) -> str:
     return report
 
 
-def main(argv: list[str] | None = None) -> dict:
+def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser = argparse.ArgumentParser(description="Reconcile orders, payments and customers.")
     for name in ("orders", "payments", "customers"):
         parser.add_argument(f"--{name}", type=Path, required=True)
@@ -421,11 +442,11 @@ def main(argv: list[str] | None = None) -> dict:
     if args.out.resolve() in {p.resolve().parent for p in inputs}:
         parser.error("--out must be a different folder from the input files")
     cfg = dict(CONFIG, amount_tolerance_cents=args.tolerance_cents)
-    tables = [
+    orders, payments, customers = (
         read_table(path, cfg[f"{key}_columns"], cfg["csv_delimiter"], cfg["csv_encoding"])
         for path, key in zip(inputs, ("orders", "payments", "customers"), strict=True)
-    ]
-    res = reconcile(*tables, cfg)
+    )
+    res = reconcile(orders, payments, customers, cfg)
     print(write_outputs(res, cfg, args.out, [p.name for p in inputs]))
     return res
 

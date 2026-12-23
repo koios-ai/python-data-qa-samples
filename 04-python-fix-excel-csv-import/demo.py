@@ -77,7 +77,7 @@ def describe_before(fixture: Fixture, proc: subprocess.CompletedProcess[str]) ->
         return f"crash: `{crash}`"
     total = grand_total(proc.stdout)
     text = f"TOTAL {total} (exit {proc.returncode}, no warning)"
-    if fixture.expected_total is None:
+    if fixture.expected_total is None or total is None:
         return text
     gap = Decimal(fixture.expected_total) - total
     if gap > 0:

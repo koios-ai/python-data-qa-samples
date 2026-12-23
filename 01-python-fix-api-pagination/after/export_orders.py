@@ -19,8 +19,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Any
 
 COLUMNS = ["order_id", "created_at", "customer_id", "status", "total_eur"]
 PAGE_SIZE = 500
@@ -28,7 +29,7 @@ MAX_PAGES = 1000
 RETRIES = 2
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 
-Transport = Callable[[str | None, int], dict]
+Transport = Callable[[str | None, int], dict[str, Any]]
 
 
 class ExportError(Exception):
@@ -42,7 +43,7 @@ def http_transport(base_url: str, timeout: float = 30.0) -> Transport:
     504) or TimeoutError (connect or read timeout); fetch_orders retries both.
     """
 
-    def fetch(cursor: str | None, limit: int) -> dict:
+    def fetch(cursor: str | None, limit: int) -> dict[str, Any]:
         query: dict[str, object] = {"limit": limit}
         if cursor is not None:
             query["cursor"] = cursor
@@ -61,9 +62,10 @@ def http_transport(base_url: str, timeout: float = 30.0) -> Transport:
                 raise TimeoutError(f"orders API timed out: {exc.reason}") from exc
             raise
         try:
-            return json.loads(body)
+            page: dict[str, Any] = json.loads(body)
         except ValueError as exc:
             raise ExportError("orders API returned invalid JSON") from exc
+        return page
 
     return fetch
 
@@ -75,12 +77,12 @@ def fetch_orders(
     max_pages: int = MAX_PAGES,
     retries: int = RETRIES,
     sleep: Callable[[float], None] = time.sleep,
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """Return every order from the API, or raise. Never returns a partial list."""
     _check_int("page_size", page_size, 1)
     _check_int("max_pages", max_pages, 1)
     _check_int("retries", retries, 0)
-    orders: list[dict] = []
+    orders: list[dict[str, Any]] = []
     seen_cursors: set[str] = set()
     seen_ids: set[str] = set()
     cursor = None
@@ -105,7 +107,13 @@ def fetch_orders(
     )
 
 
-def _fetch_page(transport, cursor, page_size, retries, sleep) -> object:
+def _fetch_page(
+    transport: Transport,
+    cursor: str | None,
+    page_size: int,
+    retries: int,
+    sleep: Callable[[float], None],
+) -> object:
     attempt = 0
     while True:
         try:
@@ -117,7 +125,7 @@ def _fetch_page(transport, cursor, page_size, retries, sleep) -> object:
             attempt += 1
 
 
-def _check_page(page: object) -> tuple[list[dict], str | None]:
+def _check_page(page: object) -> tuple[list[dict[str, Any]], str | None]:
     if not isinstance(page, dict) or not isinstance(page.get("orders"), list):
         raise ExportError("page has no 'orders' list")
     if "next_cursor" not in page:
@@ -142,7 +150,7 @@ def _check_int(name: str, value: object, minimum: int) -> None:
         raise ValueError(f"{name} must be an integer >= {minimum}")
 
 
-def write_csv(orders: list[dict], path: Path) -> None:
+def write_csv(orders: Iterable[dict[str, Any]], path: Path) -> None:
     """Write via a temp file in the same folder, then swap it in.
 
     A failed write leaves no partial CSV, and an existing file stays as it was.

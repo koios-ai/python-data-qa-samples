@@ -10,9 +10,11 @@ import zipfile
 from datetime import date, datetime, time
 from decimal import Decimal, localcontext
 from pathlib import Path
+from typing import Any, TypedDict
 
 import pytest
 from openpyxl import Workbook, load_workbook
+from openpyxl.cell import Cell
 
 import clean_expenses as ce
 import make_raw_workbook as mk
@@ -23,7 +25,7 @@ SAMPLE = ROOT / "sample_output"
 README = ROOT / "README.md"
 
 # Every number quoted in README.md, with the value the code must reproduce.
-FACTS = {
+FACTS: dict[str, Any] = {
     "sheet_rows": 484,
     "blank_rows": 11,
     "data_rows": 473,
@@ -45,27 +47,39 @@ FACTS = {
 GOOD = ("00417", "05.03.2026", "Fernwald Bürobedarf GmbH", "Office Supplies", "12,50")
 
 
-def raw(*changes, note=None) -> tuple:
+def raw(*changes: tuple[int, object], note: object = None) -> tuple[Any, ...]:
     """A valid raw row; pass (index, value) pairs to change single cells."""
-    values = [*GOOD, note]
+    values: list[object] = [*GOOD, note]
     for index, value in changes:
         values[index] = value
     return tuple(values)
 
 
-def reason(row: tuple) -> str:
+def reason(row: tuple[Any, ...]) -> str:
     result = ce.clean_rows([row])
     assert result["summary"]["held_for_review"] == 1
-    return result["review"][0].reason
+    held: ce.Row = result["review"][0]
+    return held.reason
+
+
+class DemoRun(TypedDict):
+    result: dict[str, Any]
+    out: Path
+    before: str
 
 
 @pytest.fixture(scope="module")
-def run(tmp_path_factory):
+def run(tmp_path_factory: pytest.TempPathFactory) -> DemoRun:
     """One fresh run of the demo command into a temporary folder."""
     out = tmp_path_factory.mktemp("run") / "out"
     before = hashlib.sha256(RAW.read_bytes()).hexdigest()
     result = ce.write_outputs(RAW, out)
     return {"result": result, "out": out, "before": before}
+
+
+def summary_sheet(run: DemoRun) -> dict[str, Any]:
+    sheet = load_workbook(run["out"] / "expenses_clean.xlsx")["summary"]
+    return {str(row[0]): row[1] for row in sheet.iter_rows(min_row=2, values_only=True)}
 
 
 def members(path: Path) -> dict[str, bytes]:
@@ -81,13 +95,13 @@ def assert_same_workbook(fresh: Path, committed: Path) -> None:
 
 
 # ---------------------------------------------------------------- the rules
-def test_rules_are_configured_in_one_place_and_at_most_eight():
+def test_rules_are_configured_in_one_place_and_at_most_eight() -> None:
     assert list(ce.RULE_TEXT) == [f"R{n}" for n in range(1, 9)]
     assert len(ce.RULE_TEXT) == FACTS["rules"]
     assert ce.RULES["max_rows"] == FACTS["max_rows"]
 
 
-def test_r1_whitespace_and_non_breaking_spaces_are_collapsed():
+def test_r1_whitespace_and_non_breaking_spaces_are_collapsed() -> None:
     clean, changes = ce.normalize(
         raw((2, " Fernwald\xa0Bürobedarf   GmbH "), note="  Team   lunch ")
     )
@@ -109,11 +123,11 @@ FORMULA_TEXTS = [
 
 @pytest.mark.parametrize("text", FORMULA_TEXTS)
 @pytest.mark.parametrize("column", [2, 3, 5])  # Supplier, Category, Note
-def test_r1_formula_like_text_is_held_not_written(text, column):
+def test_r1_formula_like_text_is_held_not_written(text: str, column: int) -> None:
     assert reason(raw((column, text))) == "formula_like_text"
 
 
-def test_r1_formula_guard_keeps_csv_free_of_formula_starts(tmp_path):
+def test_r1_formula_guard_keeps_csv_free_of_formula_starts(tmp_path: Path) -> None:
     rows = [raw((0, f"{n:05d}"), note=text) for n, text in enumerate(FORMULA_TEXTS)]
     rows.append(raw((0, "00099"), (4, "-45,00"), note="refund - March"))
     result = ce.clean_rows(rows)
@@ -125,7 +139,7 @@ def test_r1_formula_guard_keeps_csv_free_of_formula_starts(tmp_path):
         assert not any(line[i].startswith(ce.FORMULA_STARTS) for i in (2, 3, 5))
 
 
-def test_r2_blank_rows_are_skipped_and_logged():
+def test_r2_blank_rows_are_skipped_and_logged() -> None:
     result = ce.clean_rows([raw(), (None,) * 6, ("", " ", None), ()])
     s = result["summary"]
     assert (s["blank_rows"], s["data_rows"], s["clean_rows"]) == (3, 1, 1)
@@ -136,7 +150,7 @@ def test_r2_blank_rows_are_skipped_and_logged():
     ("value", "expected"),
     [(417, "00417"), (417.0, "00417"), ("417", "00417"), (" 00417 ", "00417")],
 )
-def test_r3_leading_zero_ids_are_restored_as_text(value, expected):
+def test_r3_leading_zero_ids_are_restored_as_text(value: float | int | str, expected: str) -> None:
     assert ce.normalize(raw((0, value)))[0]["entry_id"] == expected
 
 
@@ -151,7 +165,7 @@ def test_r3_leading_zero_ids_are_restored_as_text(value, expected):
         (True, "invalid_id"),
     ],
 )
-def test_r3_invalid_ids_are_held(value, code):
+def test_r3_invalid_ids_are_held(value: bool | float | int | str | None, code: str) -> None:
     assert reason(raw((0, value))) == code
 
 
@@ -164,7 +178,7 @@ def test_r3_invalid_ids_are_held(value, code):
         (datetime.combine(date(2026, 3, 5), time()), date(2026, 3, 5)),
     ],
 )
-def test_r4_agreed_date_formats(value, expected):
+def test_r4_agreed_date_formats(value: object, expected: date) -> None:
     assert ce.normalize(raw((1, value)))[0]["date"] == expected
 
 
@@ -179,11 +193,11 @@ def test_r4_agreed_date_formats(value, expected):
         (None, "missing_date"),
     ],
 )
-def test_r4_dates_are_never_guessed(value, code):
+def test_r4_dates_are_never_guessed(value: int | str | None, code: str) -> None:
     assert reason(raw((1, value))) == code
 
 
-def test_r4_number_date_message_shows_excel_reading_without_applying_it():
+def test_r4_number_date_message_shows_excel_reading_without_applying_it() -> None:
     result = ce.clean_rows([raw((1, 46085))])
     assert "2026-03-04" in result["review"][0].message
     assert result["review"][0].raw[1] == 46085
@@ -206,7 +220,7 @@ def test_r4_number_date_message_shows_excel_reading_without_applying_it():
         ("1,250,000", 125000000),
     ],
 )
-def test_r5_amount_formats_become_exact_cents(value, cents):
+def test_r5_amount_formats_become_exact_cents(value: float | int | str, cents: int) -> None:
     assert ce.normalize(raw((4, value)))[0]["amount"] == cents
 
 
@@ -222,11 +236,11 @@ def test_r5_amount_formats_become_exact_cents(value, cents):
         ("", "missing_amount"),
     ],
 )
-def test_r5_unclear_amounts_are_held(value, code):
+def test_r5_unclear_amounts_are_held(value: float | str, code: str) -> None:
     assert reason(raw((4, value))) == code
 
 
-def test_r6_categories_match_case_insensitively_with_aliases():
+def test_r6_categories_match_case_insensitively_with_aliases() -> None:
     assert ce.normalize(raw((3, "  office   SUPPLIES ")))[0]["category"] == (
         "Office Supplies"
     )
@@ -234,7 +248,7 @@ def test_r6_categories_match_case_insensitively_with_aliases():
     assert reason(raw((3, "Misc"))) == "unknown_category"
 
 
-def test_r7_supplier_typo_is_held_with_a_hint_but_not_changed():
+def test_r7_supplier_typo_is_held_with_a_hint_but_not_changed() -> None:
     result = ce.clean_rows([raw((2, "Fernwald Burobedarf GmbH"))])
     held = result["review"][0]
     assert held.reason == "unknown_supplier"
@@ -245,7 +259,7 @@ def test_r7_supplier_typo_is_held_with_a_hint_but_not_changed():
     )
 
 
-def test_r8_rows_identical_after_cleaning_are_duplicates():
+def test_r8_rows_identical_after_cleaning_are_duplicates() -> None:
     result = ce.clean_rows([raw(), raw((0, 417), (1, "2026-03-05"), (4, 12.5))])
     s = result["summary"]
     assert (s["clean_rows"], s["duplicates_removed"]) == (1, 1)
@@ -258,21 +272,21 @@ def test_r8_rows_identical_after_cleaning_are_duplicates():
     assert s["duplicate_total_cents"] == 1250
 
 
-def test_r8_conflicting_ids_hold_every_version_and_name_the_column():
+def test_r8_conflicting_ids_hold_every_version_and_name_the_column() -> None:
     result = ce.clean_rows([raw(), raw(), raw((4, "13,00"))])
     assert result["clean"] == []
     assert [r.reason for r in result["review"]] == ["conflicting_id"] * 3
     assert "different Amount (EUR)" in result["review"][0].message
 
 
-def test_r8_an_invalid_version_holds_the_valid_versions_too():
+def test_r8_an_invalid_version_holds_the_valid_versions_too() -> None:
     result = ce.clean_rows([raw(), raw((1, "30.02.2026"))])
     assert result["clean"] == []
     assert {r.reason for r in result["review"]} == {"invalid_date", "id_has_held_row"}
 
 
 # ------------------------------------------------- accounting and exactness
-def test_every_source_row_is_accounted_for_exactly_once(run):
+def test_every_source_row_is_accounted_for_exactly_once(run: DemoRun) -> None:
     result = run["result"]
     places = (
         [r.source_row for r in result["clean"]]
@@ -282,25 +296,21 @@ def test_every_source_row_is_accounted_for_exactly_once(run):
     assert sorted(places) == list(range(2, FACTS["sheet_rows"] + 2))
 
 
-def test_reconciliation_invariant(run):
+def test_reconciliation_invariant(run: DemoRun) -> None:
     s = run["result"]["summary"]
     assert (
         s["data_rows"]
         == s["clean_rows"] + s["duplicates_removed"] + (s["held_for_review"])
     )
     assert s["sheet_rows"] == s["data_rows"] + s["blank_rows"]
-    summary = dict(
-        load_workbook(run["out"] / "expenses_clean.xlsx")["summary"].iter_rows(
-            min_row=2, values_only=True
-        )
-    )
+    summary = summary_sheet(run)
     assert (
         summary["Reconciliation"]
         == "473 in = 436 clean + 18 duplicates + 19 review (OK)"
     )
 
 
-def test_totals_are_exact_cents_and_match_the_csv(run):
+def test_totals_are_exact_cents_and_match_the_csv(run: DemoRun) -> None:
     s = run["result"]["summary"]
     text = (run["out"] / "expenses_clean.csv").read_text(encoding="utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(text)))
@@ -310,7 +320,7 @@ def test_totals_are_exact_cents_and_match_the_csv(run):
     assert sum(s["category_totals_cents"].values()) == s["clean_total_cents"]
 
 
-def test_totals_do_not_depend_on_decimal_precision():
+def test_totals_do_not_depend_on_decimal_precision() -> None:
     rows = [raw((4, "1234567890123456789012345678,91")), raw((0, "2"), (4, "0,09"))]
     for precision in (6, 28, 60):
         with localcontext() as context:
@@ -320,12 +330,12 @@ def test_totals_do_not_depend_on_decimal_precision():
             assert ce.to_decimal(cents) == Decimal("1234567890123456789012345679.00")
 
 
-def test_row_limit_is_enforced(monkeypatch, tmp_path):
+def test_row_limit_is_enforced(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setitem(ce.RULES, "max_rows", 3)
     with pytest.raises(ValueError, match="row_limit_exceeded"):
         ce.clean_rows([raw()] * 4)
     workbook = Workbook()
-    sheet = workbook.active
+    sheet = workbook.worksheets[0]
     sheet.title = "Expenses"
     sheet.append(ce.RULES["header"])
     for n in range(4):
@@ -338,24 +348,20 @@ def test_row_limit_is_enforced(monkeypatch, tmp_path):
 
 
 # ----------------------------------------------------- input and output files
-def test_input_file_hash_is_unchanged(run):
+def test_input_file_hash_is_unchanged(run: DemoRun) -> None:
     after = hashlib.sha256(RAW.read_bytes()).hexdigest()
     assert after == run["before"] == run["result"]["summary"]["input_sha256"]
-    summary = dict(
-        load_workbook(run["out"] / "expenses_clean.xlsx")["summary"].iter_rows(
-            min_row=2, values_only=True
-        )
-    )
+    summary = summary_sheet(run)
     assert summary["Source SHA-256 (unchanged)"] == after
 
 
-def test_input_workbook_is_reproducible_from_the_generator(tmp_path):
+def test_input_workbook_is_reproducible_from_the_generator(tmp_path: Path) -> None:
     target = tmp_path / "expenses_raw.xlsx"
     mk.main([str(target)])
     assert_same_workbook(target, RAW)
 
 
-def test_committed_sample_output_matches_a_fresh_run(run):
+def test_committed_sample_output_matches_a_fresh_run(run: DemoRun) -> None:
     assert_same_workbook(
         run["out"] / "expenses_clean.xlsx", SAMPLE / "expenses_clean.xlsx"
     )
@@ -363,11 +369,11 @@ def test_committed_sample_output_matches_a_fresh_run(run):
         assert (run["out"] / name).read_bytes() == (SAMPLE / name).read_bytes()
 
 
-def test_leading_zero_ids_survive_in_xlsx_and_csv(run):
+def test_leading_zero_ids_survive_in_xlsx_and_csv(run: DemoRun) -> None:
     sheet = load_workbook(run["out"] / "expenses_clean.xlsx")["clean"]
     ids = [row[0] for row in sheet.iter_rows(min_row=2)]
-    assert all(c.data_type == "s" and re.fullmatch(r"\d{5}", c.value) for c in ids)
-    assert any(c.value.startswith("00") for c in ids)
+    assert all(c.data_type == "s" and re.fullmatch(r"\d{5}", str(c.value)) for c in ids)
+    assert any(str(c.value).startswith("00") for c in ids)
     text = (run["out"] / "expenses_clean.csv").read_text(encoding="utf-8-sig")
     csv_ids = [r["Entry ID"] for r in csv.DictReader(io.StringIO(text))]
     assert csv_ids == [c.value for c in ids]
@@ -384,7 +390,7 @@ def test_leading_zero_ids_survive_in_xlsx_and_csv(run):
     assert FACTS["ids_from_numbers"] + FACTS["ids_short_text"] == FACTS["ids_restored"]
 
 
-def test_workbook_sheets_and_formatting(run):
+def test_workbook_sheets_and_formatting(run: DemoRun) -> None:
     workbook = load_workbook(run["out"] / "expenses_clean.xlsx")
     assert workbook.sheetnames == ["clean", "needs_review", "change_log", "summary"]
     clean = workbook["clean"]
@@ -394,14 +400,15 @@ def test_workbook_sheets_and_formatting(run):
         assert sheet.freeze_panes == "A2"
         assert all(d.width >= 8 for d in sheet.column_dimensions.values())
     first = clean[2]
-    assert first[1].is_date and first[1].number_format == "yyyy-mm-dd"
+    assert isinstance(first[1], Cell) and first[1].is_date
+    assert first[1].number_format == "yyyy-mm-dd"
     assert first[4].data_type == "n" and first[4].number_format == "#,##0.00"
     log = workbook["change_log"]
     assert [c.value for c in log[1]] == ["Row", "Column", "Before", "After", "Rule"]
     assert log.max_row - 1 == FACTS["change_log_entries"]
 
 
-def test_review_sheet_keeps_original_values_as_text(run):
+def test_review_sheet_keeps_original_values_as_text(run: DemoRun) -> None:
     sheet = load_workbook(run["out"] / "expenses_clean.xlsx")["needs_review"]
     rows = list(sheet.iter_rows(min_row=2))
     assert len(rows) == FACTS["held_for_review"]
@@ -410,10 +417,10 @@ def test_review_sheet_keeps_original_values_as_text(run):
     assert all(r[2].value for r in rows)  # every held row has a question
 
 
-def test_wrong_header_creates_no_output(tmp_path):
+def test_wrong_header_creates_no_output(tmp_path: Path) -> None:
     workbook = Workbook()
-    workbook.active.title = "Expenses"
-    workbook.active.append(["Amount", "Entry ID"])
+    workbook.worksheets[0].title = "Expenses"
+    workbook.worksheets[0].append(["Amount", "Entry ID"])
     source = tmp_path / "wrong.xlsx"
     workbook.save(source)
     with pytest.raises(ValueError, match="unexpected_header"):
@@ -421,7 +428,7 @@ def test_wrong_header_creates_no_output(tmp_path):
     assert not (tmp_path / "out").exists()
 
 
-def test_refuses_to_write_next_to_input_or_over_other_files(tmp_path):
+def test_refuses_to_write_next_to_input_or_over_other_files(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="must differ"):
         ce.write_outputs(RAW, RAW.parent)
     (tmp_path / "keep.txt").write_text("client file")
@@ -430,7 +437,7 @@ def test_refuses_to_write_next_to_input_or_over_other_files(tmp_path):
     assert (tmp_path / "keep.txt").read_text() == "client file"
 
 
-def test_cli_prints_the_reconciliation(tmp_path, capsys):
+def test_cli_prints_the_reconciliation(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert ce.main([str(RAW), str(tmp_path / "out")]) == 0
     printed = capsys.readouterr().out
     assert "473 in = 436 clean + 18 duplicates + 19 review (OK)" in printed
@@ -438,7 +445,7 @@ def test_cli_prints_the_reconciliation(tmp_path, capsys):
 
 
 # ------------------------------------------------------ published numbers
-def test_summary_matches_published_facts(run):
+def test_summary_matches_published_facts(run: DemoRun) -> None:
     s = run["result"]["summary"]
     for key in (
         "sheet_rows",
@@ -486,7 +493,7 @@ def quoted_numbers(markdown: str) -> set[str]:
     return set(re.findall(r"\d(?:[\d.,-]*\d)?", prose))
 
 
-def test_rule_examples_quoted_in_readme_behave_as_stated():
+def test_rule_examples_quoted_in_readme_behave_as_stated() -> None:
     assert ce.RULES["id_digits"] == 5
     assert ce.normalize(raw((0, "417")))[0]["entry_id"] == "00417"
     assert ce.normalize(raw((0, "7")))[0]["entry_id"] == "00007"  # 1 to 5 digits
@@ -498,7 +505,7 @@ def test_rule_examples_quoted_in_readme_behave_as_stated():
     assert reason(raw((4, "1.005"))) == "amount_ambiguous"
 
 
-def test_every_number_in_readme_and_report_is_a_published_fact():
+def test_every_number_in_readme_and_report_is_a_published_fact() -> None:
     readme = README.read_text(encoding="utf-8")
     quoted = quoted_numbers(readme)
     results = quoted_numbers(readme.split("## Results")[1].split("\n## ")[0])
@@ -519,7 +526,7 @@ def test_every_number_in_readme_and_report_is_a_published_fact():
         assert str(FACTS[key]) in report, key
 
 
-def test_readme_test_count_matches_collected_tests(request):
+def test_readme_test_count_matches_collected_tests(request: pytest.FixtureRequest) -> None:
     if request.config.option.keyword or request.config.option.markexpr:
         pytest.skip("test selection active; count only checked on a full run")
     if any("::" in arg for arg in request.config.args):

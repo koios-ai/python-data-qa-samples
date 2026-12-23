@@ -1,0 +1,57 @@
+{
+  "atlantic-bridge.xlsx": {
+    "supplier": "Atlantic Bridge Travel",
+    "total": {"value": "1432", "currency": "EUR", "per_person": false, "quote": "Total for the group | 1432"},
+    "hotel": {"name": "Hotel Miradouro", "quote": "Hotel Miradouro, double room, breakfast included"},
+    "nights": {"value": "4", "quote": "Lisbon and Sintra, 2 travellers, 4 nights"},
+    "travellers": {"value": "2", "quote": "Lisbon and Sintra, 2 travellers, 4 nights"},
+    "items": [
+      {"item": "Breakfast", "status": "included", "quote": "Hotel Miradouro, double room, breakfast included"},
+      {"item": "Airport transfers", "status": "included", "quote": "Airport transfers, arrival and departure"},
+      {"item": "Lisbon city tour", "status": "included", "quote": "Lisbon city tour, half day"},
+      {"item": "Sintra day trip", "status": "included", "quote": "Sintra day trip with guide"},
+      {"item": "City tax", "status": "included", "quote": "City tax | 32"}
+    ]
+  },
+  "rio-azul.docx": {
+    "supplier": "Rio Azul Tours",
+    "total": {"value": "598", "currency": "EUR", "per_person": true, "quote": "Price: EUR 598 per person in a double room."},
+    "hotel": {"name": "Casa do Rio", "quote": "Your trip: Lisbon and Sintra, 2 travellers, 4 nights at Casa do Rio."},
+    "nights": {"value": "4", "quote": "Your trip: Lisbon and Sintra, 2 travellers, 4 nights at Casa do Rio."},
+    "travellers": {"value": "2", "quote": "Your trip: Lisbon and Sintra, 2 travellers, 4 nights at Casa do Rio."},
+    "items": [
+      {"item": "Breakfast", "status": "included", "quote": "Daily breakfast"},
+      {"item": "Airport transfers", "status": "included", "quote": "Private airport transfers on arrival and departure"},
+      {"item": "Lisbon city tour", "status": "included", "quote": "Lisbon walking tour, 3 hours"},
+      {"item": "Sintra day trip", "status": "not included", "price": {"value": "95", "currency": "EUR", "per_person": true}, "quote": "Sintra day trip, EUR 95 per person"}
+    ]
+  },
+  "costa-verde.pdf": {
+    "supplier": "Costa Verde Incoming",
+    "total": {"value": "1298", "currency": "EUR", "per_person": false, "quote": "Total price for the group: EUR 1.298,00"},
+    "hotel": {"name": "Hotel Alameda", "quote": "3 nights at Hotel Alameda, double room"},
+    "nights": {"value": "3", "quote": "3 nights at Hotel Alameda, double room"},
+    "travellers": {"value": "2", "quote": "Offer: Lisbon and Sintra for 2 travellers"},
+    "items": [
+      {"item": "Breakfast", "status": "included", "quote": "Buffet breakfast"},
+      {"item": "Airport transfers", "status": "included", "quote": "Arrival transfer only, the departure transfer is not included"},
+      {"item": "Lisbon city tour", "status": "included", "quote": "Guided Lisbon city tour"},
+      {"item": "Sintra day trip", "status": "included", "quote": "Sintra day trip by minibus"},
+      {"item": "City tax", "status": "included", "quote": "City tax"}
+    ]
+  },
+  "tejo-connect.eml": {
+    "supplier": "Tejo Connect",
+    "total": {"value": "1690", "currency": "USD", "per_person": false, "quote": "The total for both travellers is USD 1,690.00."},
+    "hotel": {"name": "Pensao Aurora", "quote": "We have reserved 4 nights at Pensao Aurora in a double room."},
+    "nights": {"value": "4", "quote": "We have reserved 4 nights at Pensao Aurora in a double room."},
+    "travellers": {"value": "2", "quote": "Here is our offer for 2 travellers."},
+    "items": [
+      {"item": "Breakfast", "status": "included", "quote": "The price includes breakfast every day."},
+      {"item": "Airport transfers", "status": "included", "quote": "Airport transfers are included in both directions."},
+      {"item": "Lisbon city tour", "status": "included", "quote": "A Lisbon city tour and a day trip to Sintra are included as well."},
+      {"item": "Sintra day trip", "status": "included", "quote": "A Lisbon city tour and a day trip to Sintra are included as well."},
+      {"item": "City tax", "status": "included", "quote": "All local taxes such as the city tax are included."}
+    ]
+  }
+}

@@ -27,6 +27,7 @@ jobs:
           - 05-excel-merge-reconcile
           - 06-api-to-spreadsheet-sync
           - 07-verified-website-briefs
+          - 08-quote-comparison
         # Minimum line coverage per sample, just below the measured value.
         include:
           - { sample: 01-python-fix-api-pagination, floor: 95 }
@@ -36,6 +37,7 @@ jobs:
           - { sample: 05-excel-merge-reconcile, floor: 98 }
           - { sample: 06-api-to-spreadsheet-sync, floor: 92 }
           - { sample: 07-verified-website-briefs, floor: 94 }
+          - { sample: 08-quote-comparison, floor: 98 }
     defaults:
       run:
         working-directory: ${{ matrix.sample }}

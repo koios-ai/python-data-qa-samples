@@ -20,24 +20,28 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_TOKEN = "local-demo-token"
 
+Ticket = dict[str, Any]
+Headers = dict[str, str]
+
 
 class FakeApi:
-    def __init__(self, tickets: list[dict], token: str = DEFAULT_TOKEN) -> None:
+    def __init__(self, tickets: list[Ticket], token: str = DEFAULT_TOKEN) -> None:
         self.tickets = {t["id"]: dict(t) for t in tickets}
         self.token = token
-        self.faults: list[tuple[int, int, dict]] = []  # (page, status, headers)
+        self.faults: list[tuple[int, int, Headers]] = []  # (page, status, headers)
         self.requests: list[str] = []
 
-    def upsert(self, changes: list[dict]) -> None:
+    def upsert(self, changes: list[Ticket]) -> None:
         for t in changes:
             self.tickets[t["id"]] = dict(t)
 
-    def handle(self, url: str, headers: dict) -> tuple[int, dict, bytes]:
+    def handle(self, url: str, headers: Headers) -> tuple[int, Headers, bytes]:
         parts = urlsplit(url)
         self.requests.append(parts.path + ("?" + parts.query if parts.query else ""))
         if headers.get("Authorization") != f"Bearer {self.token}":
@@ -61,7 +65,7 @@ class FakeApi:
         body = json.dumps({"data": chunk, "next_page": next_page}).encode()
         return 200, {"Content-Type": "application/json"}, body
 
-    def transport(self, url: str, headers: dict, timeout: float) -> tuple[int, dict, bytes]:
+    def transport(self, url: str, headers: Headers, timeout: float) -> tuple[int, Headers, bytes]:
         return self.handle(url, headers)
 
 
@@ -78,7 +82,7 @@ def serve(api: FakeApi, port: int = 0) -> ThreadingHTTPServer:
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, *args) -> None:
+        def log_message(self, *args: object) -> None:
             pass
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
@@ -86,8 +90,9 @@ def serve(api: FakeApi, port: int = 0) -> ThreadingHTTPServer:
     return server
 
 
-def load_fixture(name: str) -> list[dict]:
-    return json.loads((HERE / "fixtures" / name).read_text(encoding="utf-8"))
+def load_fixture(name: str) -> list[Ticket]:
+    tickets: list[Ticket] = json.loads((HERE / "fixtures" / name).read_text(encoding="utf-8"))
+    return tickets
 
 
 def main() -> None:

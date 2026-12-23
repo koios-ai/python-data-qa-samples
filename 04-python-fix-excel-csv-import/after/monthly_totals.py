@@ -113,7 +113,9 @@ def parse_date(raw: str) -> date:
     raise ValueError(f"unrecognised date {raw!r} (use 2026-04-03, 03.04.2026 or 4/3/2026)")
 
 
-def monthly_totals(path, *, encoding=None, delimiter=None, decimal="auto") -> Result:
+def monthly_totals(
+    path: str | Path, *, encoding: str | None = None, delimiter: str | None = None, decimal: str = "auto"
+) -> Result:
     """Read one CSV file; file-level problems raise InputError, row problems are collected."""
     text, used_encoding = decode(Path(path).read_bytes(), encoding)
     result = Result(encoding=used_encoding, delimiter=delimiter or detect_delimiter(text))

@@ -22,15 +22,30 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from typing import Any, TypedDict
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
+
 
 # --------------------------------------------------------------------------
 # Agreed rules. This block is the only place to change for another dataset.
 # --------------------------------------------------------------------------
-RULES = {
+class Rules(TypedDict):
+    sheet: str
+    header: list[str]
+    max_rows: int
+    id_digits: int
+    date_formats: list[str]
+    currency_marks: list[str]
+    categories: list[str]
+    category_aliases: dict[str, str]
+    suppliers: list[str]
+
+
+RULES: Rules = {
     "sheet": "Expenses",
     "header": ["Entry ID", "Date", "Supplier", "Category", "Amount (EUR)", "Note"],
     "max_rows": 20_000,
@@ -98,22 +113,33 @@ REASON_LABELS = {
 class Hold(Exception):
     """A value the rules cannot decide. The row goes to the client for review."""
 
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str) -> None:
         super().__init__(code)
         self.code = code
         self.message = message
 
 
+# (column, before, after, rules)
+Change = tuple[str, str, str, list[str]]
+
+
 @dataclass
 class Row:
     source_row: int
-    raw: tuple
+    raw: tuple[Any, ...]
     status: str = "clean"  # clean | duplicate | review | blank
-    clean: dict | None = None
-    changes: list = field(default_factory=list)  # (column, before, after, rules)
+    clean: dict[str, Any] | None = None
+    changes: list[Change] = field(default_factory=list)
     reason: str = ""
     message: str = ""
     entry_id: str | None = None
+
+    @property
+    def values(self) -> dict[str, Any]:
+        """The cleaned values. Only clean and duplicate rows have them."""
+        if self.clean is None:
+            raise ValueError(f"row {self.source_row} has no cleaned values")
+        return self.clean
 
 
 # --------------------------------------------------------------------------
@@ -123,7 +149,7 @@ def collapse(value: str) -> str:
     return " ".join(value.split())
 
 
-def show(value) -> str:
+def show(value: object) -> str:
     """How a raw cell is shown in the change log (quotes make spaces visible)."""
     if value is None:
         return "(empty)"
@@ -149,7 +175,7 @@ def euro(cents: int) -> str:
     return f"{sign}{cents // 100:,}.{cents % 100:02d}"
 
 
-def text_rule(column: str, raw) -> tuple[str | None, list[str]]:
+def text_rule(column: str, raw: object) -> tuple[str | None, list[str]]:
     if raw is None:
         return None, []
     value = raw if isinstance(raw, str) else str(raw)
@@ -164,7 +190,7 @@ def text_rule(column: str, raw) -> tuple[str | None, list[str]]:
     return (cleaned or None), (["R1"] if cleaned != raw else [])
 
 
-def id_rule(raw) -> tuple[str, list[str]]:
+def id_rule(raw: object) -> tuple[str, list[str]]:
     width = RULES["id_digits"]
     if raw is None or (isinstance(raw, str) and not raw.strip()):
         raise Hold("missing_id", "Entry ID is empty. Please supply the ID.")
@@ -185,7 +211,7 @@ def id_rule(raw) -> tuple[str, list[str]]:
     return padded, rules
 
 
-def date_rule(raw) -> tuple[date, list[str]]:
+def date_rule(raw: object) -> tuple[date, list[str]]:
     if isinstance(raw, datetime):
         return raw.date(), []
     if isinstance(raw, date):
@@ -210,8 +236,7 @@ def date_rule(raw) -> tuple[date, list[str]]:
             except ValueError:
                 raise Hold(
                     "invalid_date",
-                    f"Date '{text}' does not exist in the calendar. "
-                    "Please supply the correct date.",
+                    f"Date '{text}' does not exist in the calendar. Please supply the correct date.",
                 ) from None
     raise Hold(
         "date_format_unclear",
@@ -236,7 +261,7 @@ def to_cents(canonical: str) -> int:
     return -cents if negative else cents
 
 
-def amount_rule(raw) -> tuple[int, list[str]]:
+def amount_rule(raw: object) -> tuple[int, list[str]]:
     if raw is None or (isinstance(raw, str) and not raw.strip()):
         raise Hold("missing_amount", "Amount is empty. Please supply the amount.")
     if isinstance(raw, (int, float)) and not isinstance(raw, bool):
@@ -267,23 +292,21 @@ def amount_rule(raw) -> tuple[int, list[str]]:
         english = text.replace(",", ".")
         raise Hold(
             "amount_ambiguous",
-            f"Amount '{raw}' could mean {german} or {english} euros. "
-            "Please confirm which.",
+            f"Amount '{raw}' could mean {german} or {english} euros. Please confirm which.",
         )
     elif EXTRA_DECIMALS.fullmatch(text):
         raise Hold(
             "amount_too_many_decimals",
-            f"Amount '{raw}' has more than 2 decimals. "
-            "Please supply the amount in euros and cents.",
+            f"Amount '{raw}' has more than 2 decimals. Please supply the amount in euros and cents.",
         )
     else:
-        raise Hold(
-            "amount_not_a_number", f"Amount '{raw}' is not a number. Please supply it."
-        )
+        raise Hold("amount_not_a_number", f"Amount '{raw}' is not a number. Please supply it.")
     return to_cents(canonical), (["R1", "R5"] if collapse(raw) != raw else ["R5"])
 
 
-def list_rule(column: str, raw, allowed: list[str], aliases: dict, rule: str):
+def list_rule(
+    column: str, raw: object, allowed: list[str], aliases: dict[str, str], rule: str
+) -> tuple[str, list[str]]:
     value, rules = text_rule(column, raw)
     if value is None:
         raise Hold(f"missing_{column.lower()}", f"{column} is empty. Please supply it.")
@@ -302,24 +325,22 @@ def list_rule(column: str, raw, allowed: list[str], aliases: dict, rule: str):
     return match, rules
 
 
-def normalize(raw: tuple) -> tuple[dict, list]:
+def normalize(raw: tuple[Any, ...]) -> tuple[dict[str, Any], list[Change]]:
     """Apply R1 and R3 to R7 to one row. Raises Hold if a value is undecidable."""
-    header = RULES["header"]
     entry_id, id_rules = id_rule(raw[0])
     day, date_rules = date_rule(raw[1])
-    supplier, supplier_rules = list_rule(
-        "Supplier", raw[2], RULES["suppliers"], {}, "R7"
-    )
-    category, category_rules = list_rule(
-        "Category", raw[3], RULES["categories"], RULES["category_aliases"], "R6"
-    )
+    supplier, supplier_rules = list_rule("Supplier", raw[2], RULES["suppliers"], {}, "R7")
+    category, category_rules = list_rule("Category", raw[3], RULES["categories"], RULES["category_aliases"], "R6")
     cents, amount_rules = amount_rule(raw[4])
     note, note_rules = text_rule("Note", raw[5])
-    clean = dict(zip(FIELDS, (entry_id, day, supplier, category, cents, note)))
+    clean = dict(zip(FIELDS, (entry_id, day, supplier, category, cents, note), strict=True))
     shown = (entry_id, day.isoformat(), supplier, category, cents_to_text(cents), note)
     changes = [
-        (header[i], show(raw[i]), "(empty)" if shown[i] is None else shown[i], rules)
-        for i, rules in enumerate(
+        (column, show(before), "(empty)" if after is None else after, rules)
+        for column, before, after, rules in zip(
+            RULES["header"],
+            raw,
+            shown,
             (
                 id_rules,
                 date_rules,
@@ -327,21 +348,22 @@ def normalize(raw: tuple) -> tuple[dict, list]:
                 category_rules,
                 amount_rules,
                 note_rules,
-            )
+            ),
+            strict=True,
         )
         if rules
     ]
     return clean, changes
 
 
-def is_blank(raw: tuple) -> bool:
+def is_blank(raw: tuple[Any, ...]) -> bool:
     return all(v is None or (isinstance(v, str) and not v.strip()) for v in raw)
 
 
 # --------------------------------------------------------------------------
 # Row accounting
 # --------------------------------------------------------------------------
-def clean_rows(raw_rows: list[tuple]) -> dict:
+def clean_rows(raw_rows: list[tuple[Any, ...]]) -> dict[str, Any]:
     """Classify every source row. raw_rows excludes the header; row 2 is first."""
     width = len(RULES["header"])
     if len(raw_rows) > RULES["max_rows"]:
@@ -363,8 +385,7 @@ def clean_rows(raw_rows: list[tuple]) -> dict:
             hold(
                 row,
                 "value_outside_columns",
-                "This row has values to the right of "
-                "the Note column. Please say which column they belong to.",
+                "This row has values to the right of the Note column. Please say which column they belong to.",
             )
             continue
         try:
@@ -389,13 +410,9 @@ def clean_rows(raw_rows: list[tuple]) -> dict:
                     f"{numbers}, which needs your decision, so this row is held too.",
                 )
             continue
-        variants = {tuple(r.clean.items()) for r in ok}
+        variants = {tuple(r.values.items()) for r in ok}
         if len(variants) > 1:
-            differing = [
-                RULES["header"][i]
-                for i, key in enumerate(FIELDS)
-                if len({r.clean[key] for r in ok}) > 1
-            ]
+            differing = [RULES["header"][i] for i, key in enumerate(FIELDS) if len({r.values[key] for r in ok}) > 1]
             numbers = ", ".join(str(r.source_row) for r in ok)
             for r in ok:
                 hold(
@@ -430,12 +447,10 @@ def clean_rows(raw_rows: list[tuple]) -> dict:
         if r.status in ("clean", "duplicate", "blank")
         for column, before, after, rules in r.changes
     ]
-    rule_counts = Counter(
-        rule for *_, rules in change_log for rule in rules.split(", ")
-    )
-    by_category = Counter()
+    rule_counts = Counter(rule for *_, rules in change_log for rule in rules.split(", "))
+    by_category: Counter[str] = Counter()
     for r in clean:
-        by_category[r.clean["category"]] += r.clean["amount"]
+        by_category[r.values["category"]] += r.values["amount"]
     return {
         "rows": rows,
         "clean": clean,
@@ -449,16 +464,14 @@ def clean_rows(raw_rows: list[tuple]) -> dict:
             "duplicates_removed": len(duplicates),
             "held_for_review": len(review),
             "change_log_entries": len(change_log),
-            "clean_total_cents": sum(r.clean["amount"] for r in clean),
-            "duplicate_total_cents": sum(r.clean["amount"] for r in duplicates),
+            "clean_total_cents": sum(r.values["amount"] for r in clean),
+            "duplicate_total_cents": sum(r.values["amount"] for r in duplicates),
             "review_reasons": dict(sorted(Counter(r.reason for r in review).items())),
             "rule_counts": {key: rule_counts.get(key, 0) for key in RULE_TEXT},
             "ids_from_numbers": sum(
                 1
                 for _, column, before, _, rules in change_log
-                if column == RULES["header"][0]
-                and "R3" in rules
-                and before.endswith("(number)")
+                if column == RULES["header"][0] and "R3" in rules and before.endswith("(number)")
             ),
             "category_totals_cents": dict(sorted(by_category.items())),
         },
@@ -478,14 +491,12 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def read_rows(path: Path) -> list[tuple]:
+def read_rows(path: Path) -> list[tuple[Any, ...]]:
     workbook = load_workbook(path, read_only=True, data_only=True)
     try:
         if RULES["sheet"] not in workbook.sheetnames:
-            raise ValueError(
-                f"missing_sheet: expected a sheet named {RULES['sheet']!r}"
-            )
-        rows = []
+            raise ValueError(f"missing_sheet: expected a sheet named {RULES['sheet']!r}")
+        rows: list[tuple[Any, ...]] = []
         iterator = workbook[RULES["sheet"]].iter_rows(values_only=True)
         header = next(iterator, ())
         width = len(RULES["header"])
@@ -501,9 +512,7 @@ def read_rows(path: Path) -> list[tuple]:
             pending_blank = 0
             rows.append(values)
             if len(rows) > RULES["max_rows"]:
-                raise ValueError(
-                    f"row_limit_exceeded: more than {RULES['max_rows']} rows"
-                )
+                raise ValueError(f"row_limit_exceeded: more than {RULES['max_rows']} rows")
         return rows
     finally:
         workbook.close()
@@ -535,7 +544,12 @@ HEADER_FONT = Font(bold=True, color="FFFFFF")
 HEADER_FILL = PatternFill("solid", fgColor="1F4E78")
 
 
-def write_sheet(ws, header: list[str], rows: list[list], formats: dict | None = None):
+def write_sheet(
+    ws: Worksheet,
+    header: list[str],
+    rows: list[list[Any]],
+    formats: dict[int, str] | None = None,
+) -> None:
     formats = formats or {}
     ws.append(header)
     for cell in ws[1]:
@@ -553,22 +567,18 @@ def write_sheet(ws, header: list[str], rows: list[list], formats: dict | None = 
                 cell.number_format = formats[col]
     ws.freeze_panes = "A2"
     for col, title in enumerate(header, 1):
-        lengths = [len(str(title))] + [
-            len(str(r[col - 1])) for r in rows if r[col - 1] is not None
-        ]
-        ws.column_dimensions[get_column_letter(col)].width = min(
-            max(*lengths, 6) + 2, 70
-        )
+        lengths = [len(str(title))] + [len(str(r[col - 1])) for r in rows if r[col - 1] is not None]
+        ws.column_dimensions[get_column_letter(col)].width = min(max(*lengths, 6) + 2, 70)
 
 
-def raw_cell(value):
+def raw_cell(value: Any) -> Any:
     return value.date() if isinstance(value, datetime) else value
 
 
-def build_workbook(result: dict, input_name: str, input_hash: str) -> Workbook:
+def build_workbook(result: dict[str, Any], input_name: str, input_hash: str) -> Workbook:
     header = RULES["header"]
     workbook = Workbook()
-    clean_ws = workbook.active
+    clean_ws = workbook.worksheets[0]
     clean_ws.title = "clean"
     write_sheet(
         clean_ws,
@@ -593,10 +603,7 @@ def build_workbook(result: dict, input_name: str, input_hash: str) -> Workbook:
     write_sheet(
         review_ws,
         ["Source row", "Reason", "What we need from you", *header],
-        [
-            [r.source_row, r.reason, r.message, *map(raw_cell, r.raw)]
-            for r in result["review"]
-        ],
+        [[r.source_row, r.reason, r.message, *map(raw_cell, r.raw)] for r in result["review"]],
         {5: "yyyy-mm-dd"},
     )
 
@@ -641,9 +648,7 @@ def build_workbook(result: dict, input_name: str, input_hash: str) -> Workbook:
     write_sheet(summary_ws, ["Item", "Value"], summary_rows)
     money_labels = set(s["category_totals_cents"])
     for label, value in summary_ws.iter_rows(min_row=2):
-        if isinstance(value.value, Decimal) and (
-            "EUR" in str(label.value) or label.value in money_labels
-        ):
+        if isinstance(value.value, Decimal) and ("EUR" in str(label.value) or label.value in money_labels):
             value.number_format = "#,##0.00"
         if label.value in ("Clean total by category", "Held rows by reason", "Rule"):
             label.font = value.font = Font(bold=True)
@@ -655,34 +660,29 @@ def to_decimal(cents: int) -> Decimal:
     return Decimal(cents_to_text(cents))  # exact, independent of Decimal context
 
 
-def reconciliation_line(s: dict) -> str:
-    ok = (
-        s["data_rows"]
-        == s["clean_rows"] + s["duplicates_removed"] + s["held_for_review"]
-    )
+def reconciliation_line(s: dict[str, Any]) -> str:
+    ok = s["data_rows"] == s["clean_rows"] + s["duplicates_removed"] + s["held_for_review"]
     return (
         f"{s['data_rows']} in = {s['clean_rows']} clean + {s['duplicates_removed']} "
         f"duplicates + {s['held_for_review']} review ({'OK' if ok else 'MISMATCH'})"
     )
 
 
-def csv_text(result: dict) -> str:
+def csv_text(result: dict[str, Any]) -> str:
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
     writer.writerow([*RULES["header"], "Source row"])
     for r in result["clean"]:
         c = r.clean
-        writer.writerow(
-            [
-                c["entry_id"],
-                c["date"].isoformat(),
-                c["supplier"],
-                c["category"],
-                cents_to_text(c["amount"]),
-                c["note"] or "",
-                r.source_row,
-            ]
-        )
+        writer.writerow([
+            c["entry_id"],
+            c["date"].isoformat(),
+            c["supplier"],
+            c["category"],
+            cents_to_text(c["amount"]),
+            c["note"] or "",
+            r.source_row,
+        ])
     return stream.getvalue()
 
 
@@ -690,7 +690,7 @@ def reason_label(reason: str) -> str:
     return f"{reason}: {REASON_LABELS.get(reason, reason.replace('_', ' '))}"
 
 
-def restored_id_example(result: dict) -> str:
+def restored_id_example(result: dict[str, Any]) -> str:
     """The restored ID that had lost the most leading zeros, for the report."""
     restored = [
         (len(after) - len(before.split()[0]), row, before.split()[0], after)
@@ -703,7 +703,7 @@ def restored_id_example(result: dict) -> str:
     return f"row {row} had {number} stored as a number and now reads {entry_id}"
 
 
-def report_text(result: dict) -> str:
+def report_text(result: dict[str, Any]) -> str:
     s = result["summary"]
     reasons = "; ".join(
         f"{REASON_LABELS.get(reason, reason)}: {n}"
@@ -728,14 +728,12 @@ def report_text(result: dict) -> str:
     )
 
 
-def write_outputs(input_path: Path, output_dir: Path) -> dict:
+def write_outputs(input_path: Path, output_dir: Path) -> dict[str, Any]:
     input_path, output_dir = input_path.resolve(), output_dir.resolve()
     if input_path.parent == output_dir:
         raise ValueError("output_dir must differ from the input file's folder")
     if output_dir.exists():
-        unknown = sorted(
-            p.name for p in output_dir.iterdir() if p.name not in OUTPUT_NAMES
-        )
+        unknown = sorted(p.name for p in output_dir.iterdir() if p.name not in OUTPUT_NAMES)
         if unknown:
             raise ValueError(f"output_dir contains other files: {unknown}")
     before = sha256(input_path)

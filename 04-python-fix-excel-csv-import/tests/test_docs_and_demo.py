@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from conftest import COLLECTED
@@ -25,19 +26,17 @@ def eur(amount: Decimal) -> str:
     return f"{amount:,.2f}"
 
 
-def test_demo_output_is_committed_and_current(tmp_path):
+def test_demo_output_is_committed_and_current(tmp_path: Path) -> None:
     fresh = tmp_path / "sample_output"
     demo.build(fresh)
     committed = ROOT / "sample_output"
     names = sorted(p.relative_to(fresh).as_posix() for p in fresh.rglob("*") if p.is_file())
-    assert names == sorted(
-        p.relative_to(committed).as_posix() for p in committed.rglob("*") if p.is_file()
-    )
+    assert names == sorted(p.relative_to(committed).as_posix() for p in committed.rglob("*") if p.is_file())
     for name in names:
         assert (fresh / name).read_bytes() == (committed / name).read_bytes(), name
 
 
-def test_readme_headline_number():
+def test_readme_headline_number() -> None:
     before_total = printed_total(run(BEFORE, fixture("04_decimal_comma.csv")).stdout)
     after_total = printed_total(run(AFTER, fixture("04_decimal_comma.csv")).stdout)
     headline = README.splitlines()[0]
@@ -60,13 +59,13 @@ def test_readme_headline_number():
         "04_decimal_comma.csv",
     ],
 )
-def test_readme_results_row_totals(name):
+def test_readme_results_row_totals(name: str) -> None:
     total = printed_total(run(AFTER, fixture(name)).stdout)
     (row,) = [line for line in README.splitlines() if line.startswith(f"| `{name}`")]
     assert eur(total) in row.split("|")[-2]  # the "Fixed script" column
 
 
-def test_readme_crash_messages():
+def test_readme_crash_messages() -> None:
     for name, message in [
         ("01_excel_csv_utf8_bom.csv", "KeyError: 'date'"),
         ("02_excel_de_cp1252.csv", "UnicodeDecodeError"),
@@ -79,7 +78,7 @@ def test_readme_crash_messages():
     assert "byte 0xfc" in run(BEFORE, fixture("02_excel_de_cp1252.csv")).stderr
 
 
-def test_readme_date_numbers():
+def test_readme_date_numbers() -> None:
     old = by_month(before.monthly_totals(fixture("05_german_dates.csv")))
     new = by_month(after.monthly_totals(fixture("05_german_dates.csv")).totals)
     assert f"April shows {eur(old['2026-04'])} instead of {eur(new['2026-04'])}" in README
@@ -88,7 +87,7 @@ def test_readme_date_numbers():
     assert f"April {eur(new['2026-04'])}" in README
 
 
-def test_readme_ambiguous_file_numbers():
+def test_readme_ambiguous_file_numbers() -> None:
     old = run(BEFORE, fixture("06_ambiguous_and_bad_rows.csv"))
     auto = run(AFTER, fixture("06_ambiguous_and_bad_rows.csv"))
     comma = run(AFTER, fixture("06_ambiguous_and_bad_rows.csv"), "--decimal", "comma")
@@ -99,7 +98,7 @@ def test_readme_ambiguous_file_numbers():
     assert f"it counts {eur(printed_total(comma.stdout))} and still names line 4" in README
 
 
-def test_readme_scoreboard_counts():
+def test_readme_scoreboard_counts() -> None:
     outcomes = {"correct": 0, "crash": 0, "silent_wrong": 0}
     fixed_ok = 0
     from make_fixtures import FIXTURES
@@ -125,7 +124,7 @@ def test_readme_scoreboard_counts():
     assert f"`fixtures/`: {n} synthetic CSV files" in README
 
 
-def test_readme_fixed_script_size_and_stdlib_only():
+def test_readme_fixed_script_size_and_stdlib_only() -> None:
     source = AFTER.read_text(encoding="utf-8")
     lines = len(source.splitlines())
     assert lines <= 210  # brief: about 200 lines of production code
@@ -137,7 +136,7 @@ def test_readme_fixed_script_size_and_stdlib_only():
     }  # fmt: skip
 
 
-def test_readme_test_count_matches_this_run():
+def test_readme_test_count_matches_this_run() -> None:
     if "full_run" not in COLLECTED:
         pytest.skip("only checked on a full `python -m pytest -q` run")
     count = COLLECTED["full_run"]
@@ -145,7 +144,7 @@ def test_readme_test_count_matches_this_run():
     assert f"\n{count} tests." in README
 
 
-def test_readme_sections_in_order_and_footer_verbatim():
+def test_readme_sections_in_order_and_footer_verbatim() -> None:
     headings = [line for line in README.splitlines() if line.startswith("## ")]
     assert headings == [
         "## The brief",
@@ -159,7 +158,7 @@ def test_readme_sections_in_order_and_footer_verbatim():
     assert README.endswith(FOOTER)
 
 
-def test_fix_notes_name_only_existing_tests():
+def test_fix_notes_name_only_existing_tests() -> None:
     notes = (ROOT / "FIX_NOTES.md").read_text(encoding="utf-8")
     named = set(re.findall(r"`(test_\w+)`", notes))
     defined = set()
@@ -169,7 +168,7 @@ def test_fix_notes_name_only_existing_tests():
     assert named <= defined, named - defined
 
 
-def test_fix_notes_numbers():
+def test_fix_notes_numbers() -> None:
     notes = (ROOT / "FIX_NOTES.md").read_text(encoding="utf-8")
     for text in ["`TOTAL 2613.00`", "`5790.25`", "**3177.25 EUR**", "5 of the 10 rows",
                  "`2951.30`", "`1250.00` instead of `1701.30`", "`TOTAL 1251.50`",

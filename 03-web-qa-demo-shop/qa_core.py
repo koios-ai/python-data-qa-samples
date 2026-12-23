@@ -9,10 +9,18 @@ from __future__ import annotations
 import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypedDict
 
 SEVERITIES = ("High", "Medium", "Low")
-VIEWPORTS = {
+
+
+class Viewport(TypedDict):
+    label: str
+    width: int
+    height: int
+
+
+VIEWPORTS: dict[str, Viewport] = {
     "desktop": {"label": "Desktop 1366 x 900", "width": 1366, "height": 900},
     "phone": {"label": "Phone 375 x 812 (touch emulation)", "width": 375, "height": 812},
 }
@@ -53,12 +61,15 @@ class Outcome:
     tag: str = "above"  # where the check-ID label sits: above, below, left, right, inside
 
 
-def make_registry() -> tuple[list[CheckSpec], Callable[..., Callable]]:
+CheckFunction = Callable[..., Outcome]
+
+
+def make_registry() -> tuple[list[CheckSpec], Callable[..., Callable[[CheckFunction], CheckFunction]]]:
     """Return an empty registry and a decorator that adds a check function to it."""
     registry: list[CheckSpec] = []
 
-    def check(**meta: Any) -> Callable:
-        def wrap(fn: Callable[..., Outcome]) -> Callable[..., Outcome]:
+    def check(**meta: Any) -> Callable[[CheckFunction], CheckFunction]:
+        def wrap(fn: CheckFunction) -> CheckFunction:
             spec = CheckSpec(steps=tuple(meta.pop("steps")), run=fn, **meta)
             if any(s.id == spec.id for s in registry):
                 raise ValueError(f"duplicate check id {spec.id}")
@@ -70,7 +81,7 @@ def make_registry() -> tuple[list[CheckSpec], Callable[..., Callable]]:
     return registry, check
 
 
-def launch_options(channel: str | None = None, env: Mapping[str, str] | None = None) -> dict:
+def launch_options(channel: str | None = None, env: Mapping[str, str] | None = None) -> dict[str, Any]:
     """Playwright launch kwargs: a named channel, an explicit binary, or the bundled one."""
     if channel:
         return {"channel": channel}
@@ -98,13 +109,13 @@ def is_valid_quantity_line(shown: str, line: str, unit_price: int) -> bool:
     return line == f"€{unit_price * int(qty):.2f}"
 
 
-def check_record(spec: CheckSpec, outcome: Outcome | None, error: str = "") -> dict:
+def check_record(spec: CheckSpec, outcome: Outcome | None, error: str = "") -> dict[str, Any]:
     """Turn a spec plus its outcome into the JSON row a client sees."""
     if outcome is None:
         result, observed = "error", f"Check could not complete: {error}"
     else:
         result, observed = ("pass" if outcome.passed else "fail"), outcome.observed
-    row = {
+    row: dict[str, Any] = {
         "id": spec.id,
         "area": spec.area,
         "check": spec.title,
@@ -115,36 +126,34 @@ def check_record(spec: CheckSpec, outcome: Outcome | None, error: str = "") -> d
         "result": result,
         "severity": spec.severity if result == "fail" else None,
     }
-    if result == "fail":
+    if outcome is not None and not outcome.passed:
         row["bug"] = {"title": spec.bug_title, "actual": outcome.actual, "impact": spec.impact}
     return row
 
 
-def derive_bugs(checks: list[dict]) -> list[dict]:
+def derive_bugs(checks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Failed checks become bugs, ordered by severity, then by check order."""
     failed = [c for c in checks if c["result"] == "fail"]
     failed.sort(key=lambda c: SEVERITIES.index(c["severity"]))
     bugs = []
     for n, c in enumerate(failed, 1):
-        bugs.append(
-            {
-                "id": f"B{n}",
-                "check_id": c["id"],
-                "severity": c["severity"],
-                "area": c["area"],
-                "viewport": c["viewport"],
-                "title": c["bug"]["title"],
-                "steps": c["steps"],
-                "expected": c["expected"],
-                "actual": c["bug"]["actual"],
-                "impact": c["bug"]["impact"],
-                "screenshot": c.get("screenshot"),
-            }
-        )
+        bugs.append({
+            "id": f"B{n}",
+            "check_id": c["id"],
+            "severity": c["severity"],
+            "area": c["area"],
+            "viewport": c["viewport"],
+            "title": c["bug"]["title"],
+            "steps": c["steps"],
+            "expected": c["expected"],
+            "actual": c["bug"]["actual"],
+            "impact": c["bug"]["impact"],
+            "screenshot": c.get("screenshot"),
+        })
     return bugs
 
 
-def summarize(checks: list[dict]) -> dict:
+def summarize(checks: list[dict[str, Any]]) -> dict[str, Any]:
     results = [c["result"] for c in checks]
     severities = [c["severity"] for c in checks if c["result"] == "fail"]
     return {
@@ -166,7 +175,7 @@ def _table(header: list[str], rows: list[list[Any]]) -> list[str]:
     return lines
 
 
-def summary_sentence(summary: dict) -> str:
+def summary_sentence(summary: dict[str, Any]) -> str:
     sev = summary["by_severity"]
     text = f"{summary['checks']} checks, {summary['passed']} passed, {summary['failed']} failed"
     if summary["errors"]:
@@ -177,7 +186,7 @@ def summary_sentence(summary: dict) -> str:
     return text + "."
 
 
-def render_report(results: dict) -> str:
+def render_report(results: dict[str, Any]) -> str:
     """The client-facing QA report, as Markdown, rendered only from results.json."""
     checks, bugs, summary = results["checks"], results["bugs"], results["summary"]
     out = [
@@ -191,8 +200,7 @@ def render_report(results: dict) -> str:
         f"- Browser: {results['browser']}",
         f"- Viewports: {'; '.join(results['viewports'])}",
         f"- Target: {results['target_label']}",
-        "- Start page as tested: "
-        + ", ".join(f"[{name}](screenshots/overview-{name}.png)" for name in VIEWPORTS),
+        "- Start page as tested: " + ", ".join(f"[{name}](screenshots/overview-{name}.png)" for name in VIEWPORTS),
         "",
         "## Fix these first",
         "",

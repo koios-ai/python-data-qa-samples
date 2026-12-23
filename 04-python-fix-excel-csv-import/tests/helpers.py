@@ -8,6 +8,7 @@ import subprocess
 import sys
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "fixtures"
@@ -15,8 +16,9 @@ BEFORE = ROOT / "before" / "monthly_totals.py"
 AFTER = ROOT / "after" / "monthly_totals.py"
 
 
-def load(path: Path, name: str):
+def load(path: Path, name: str) -> Any:
     spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module  # dataclasses need the module to be registered
     spec.loader.exec_module(module)
@@ -45,7 +47,7 @@ def printed_total(stdout: str) -> Decimal:
     return Decimal(line.split()[-1])
 
 
-def by_month(totals: dict) -> dict[str, Decimal]:
+def by_month(totals: dict[tuple[str, str], Any]) -> dict[str, Decimal]:
     months: dict[str, Decimal] = {}
     for (month, _category), amount in totals.items():
         months[month] = months.get(month, Decimal(0)) + Decimal(str(amount))

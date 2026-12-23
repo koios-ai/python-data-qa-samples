@@ -117,13 +117,13 @@ def page_text(html: str) -> str:
         comment.extract()
     for tag in soup(NOISE_TAGS) + soup.select("header ul, header ol"):
         tag.decompose()
-    for tag in soup.find_all(attrs={"role": NOISE_ROLES}) + soup.select(HIDDEN):
+    for tag in soup.find_all(role=NOISE_ROLES) + soup.select(HIDDEN):
         tag.decompose()
     total = len(soup.get_text())
     for tag in soup.find_all(True):
         if tag.decomposed or tag.name in ("html", "body", "main"):
             continue
-        names = " ".join([tag.get("id") or "", *(tag.get("class") or [])])
+        names = " ".join([str(tag.get("id") or ""), *(tag.get("class") or [])])
         # A page wrapper can carry such a name too, so a hit must be a small part of the page
         # or start with the words of a banner.
         if NOISE_NAME.search(names):
@@ -146,9 +146,7 @@ def needs_browser(html: str) -> bool:
     a lot of code and an empty body, and a cookie banner alone must not count as content.
     """
     text = page_text(html)
-    return len(text) < MIN_TEXT_CHARS or (
-        len(text) < 4 * MIN_TEXT_CHARS and bool(JAVASCRIPT_NOTICE.search(text))
-    )
+    return len(text) < MIN_TEXT_CHARS or (len(text) < 4 * MIN_TEXT_CHARS and bool(JAVASCRIPT_NOTICE.search(text)))
 
 
 # --- Checking a fact against the page --------------------------------------------------
@@ -270,9 +268,9 @@ def find_support(quote: str, text: str) -> tuple[str, Match] | None:
             for line in lines:
                 for start in range(len(line) - size + 1):
                     passage = " ".join(line[start : start + size])
-                    if re.search(
-                        rf"(?<!\w){re.escape(wanted)}(?!\w)", normalise(passage)
-                    ) and limits(quote) == limits(passage):
+                    if re.search(rf"(?<!\w){re.escape(wanted)}(?!\w)", normalise(passage)) and limits(quote) == limits(
+                        passage
+                    ):
                         return passage, "exact"
     candidates = [
         sentence
@@ -395,7 +393,7 @@ class Runner:
         text = page_text(html)
         if not text:
             raise ValueError("no readable text on the page")
-        return Page(path=path, url=str(response.url), text=text, rendered=rendered)
+        return Page(path=path, url=HttpUrl(str(response.url)), text=text, rendered=rendered)
 
     async def read_site(self, brief: Brief, base: str) -> list[Page]:
         """Homepage and the first about page that works. One bad page does not lose the other."""
@@ -411,9 +409,7 @@ class Runner:
                 status = getattr(getattr(error, "response", None), "status_code", None)
                 if status != 404:
                     brief.failed_pages[path] = short(error)
-                if path == "/" and (
-                    isinstance(error, httpx.TransportError) or status in RETRY_STATUS
-                ):
+                if path == "/" and (isinstance(error, httpx.TransportError) or status in RETRY_STATUS):
                     break  # the whole site is down, so more pages would only cost time
         if not pages:
             raise ValueError("no page could be read")
@@ -432,11 +428,15 @@ class Runner:
         cost = reply.tokens_in * self.price_in + reply.tokens_out * self.price_out
         brief.cost_usd = round(cost / 1_000_000, 6)
         for raw in reply.facts:
+            result: Fact | DroppedFact
             try:
                 result = check_fact(ProposedFact.model_validate(raw), pages)
             except ValidationError:
                 result = DroppedFact(claim=str(raw)[:200], quote="", reason="malformed fact")
-            (brief.facts if isinstance(result, Fact) else brief.dropped).append(result)
+            if isinstance(result, Fact):
+                brief.facts.append(result)
+            else:
+                brief.dropped.append(result)
         return brief
 
     async def run(self, companies: dict[str, str]) -> list[Brief]:

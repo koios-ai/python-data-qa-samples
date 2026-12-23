@@ -20,8 +20,9 @@ import tomllib
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
@@ -29,11 +30,15 @@ from urllib.request import Request, urlopen
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
 
 log = logging.getLogger("sync")
 
+Json = dict[str, Any]
+Headers = dict[str, str]
 # A transport takes (url, headers, timeout) and returns (status, headers, body).
-Transport = Callable[[str, dict, float], tuple[int, dict, bytes]]
+Transport = Callable[[str, Headers, float], tuple[int, Headers, bytes]]
+Sleep = Callable[[float], None]
 
 FIELDS = "id subject customer status priority assignee created_at updated_at".split()
 HEADERS = "ID|Subject|Customer|Status|Priority|Assignee|Created (UTC)|Updated (UTC)".split("|")
@@ -77,10 +82,10 @@ class Stats:
     new: int = 0
     updated: int = 0
     unchanged: int = 0
-    retries: Counter = field(default_factory=Counter)  # reason -> count
+    retries: Counter[str] = field(default_factory=Counter)  # reason -> count
     rows: int = 0
     duplicates: int = 0
-    updated_ids: list = field(default_factory=list)
+    updated_ids: list[object] = field(default_factory=list)
 
     def summary(self) -> str:
         retries = ", ".join(f"{n} after {why}" for why, n in sorted(self.retries.items()))
@@ -91,7 +96,7 @@ class Stats:
         )
 
 
-def _reject_inline_secrets(node: dict, prefix: str = "") -> None:
+def _reject_inline_secrets(node: Json, prefix: str = "") -> None:
     for key, value in node.items():
         if isinstance(value, dict):
             _reject_inline_secrets(value, f"{prefix}{key}.")
@@ -143,7 +148,7 @@ def get_token(cfg: Config) -> str:
     return token
 
 
-def urllib_transport(url: str, headers: dict, timeout: float) -> tuple[int, dict, bytes]:
+def urllib_transport(url: str, headers: Headers, timeout: float) -> tuple[int, Headers, bytes]:
     request = Request(url, headers={k: v for k, v in headers.items() if k != "Authorization"})
     if "Authorization" in headers:  # unredirected: never forwarded to a redirect target
         request.add_unredirected_header("Authorization", headers["Authorization"])
@@ -154,16 +159,16 @@ def urllib_transport(url: str, headers: dict, timeout: float) -> tuple[int, dict
         return err.code, dict(err.headers or {}), err.read()
 
 
-def retry_delay(attempt: int, headers: dict, cfg: Config) -> float:
+def retry_delay(attempt: int, headers: Headers, cfg: Config) -> float:
     """Exponential backoff, or the server's Retry-After seconds; never more than max_wait."""
-    delay = cfg.backoff_base * 2**attempt
+    delay: float = cfg.backoff_base * 2**attempt
     retry_after = {k.lower(): v for k, v in headers.items()}.get("retry-after", "")
     if retry_after.strip().isdigit():
         delay = float(retry_after)
     return min(delay, cfg.max_wait)
 
 
-def get_json(url: str, cfg: Config, token: str, transport: Transport, sleep, stats: Stats):
+def get_json(url: str, cfg: Config, token: str, transport: Transport, sleep: Sleep, stats: Stats) -> Any:
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
     where = urlsplit(url).path + "?" + urlsplit(url).query  # log neither host nor token
     for attempt in range(cfg.max_retries + 1):
@@ -190,7 +195,7 @@ def get_json(url: str, cfg: Config, token: str, transport: Transport, sleep, sta
         sleep(delay)
 
 
-def parse_ts(value) -> datetime:
+def parse_ts(value: object) -> datetime:
     """ISO 8601 text to a naive UTC datetime (Excel cells have no time zone)."""
     try:
         dt = datetime.fromisoformat(str(value))
@@ -199,12 +204,19 @@ def parse_ts(value) -> datetime:
     return dt.astimezone(UTC).replace(tzinfo=None) if dt.tzinfo else dt
 
 
-def fetch_changes(cfg, token, since, transport, sleep, stats) -> list[dict]:
+def fetch_changes(
+    cfg: Config,
+    token: str,
+    since: str | None,
+    transport: Transport,
+    sleep: Sleep,
+    stats: Stats,
+) -> list[Json]:
     """All records changed since `since`, following next_page. The newest copy of an ID wins."""
-    records: dict = {}
+    records: dict[Any, Json] = {}
     page = 1
     while True:
-        query = {"page": page, "per_page": cfg.page_size}
+        query: dict[str, int | str] = {"page": page, "per_page": cfg.page_size}
         if since:
             query["updated_since"] = since
         url = f"{cfg.base_url}/tickets?{urlencode(query)}"
@@ -248,14 +260,15 @@ def atomic_write(path: Path, write: Callable[[Path], object]) -> None:
             os.unlink(tmp)
 
 
-def load_state(path: Path) -> dict:
+def load_state(path: Path) -> Json:
     try:
-        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        state: Json = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        return state
     except ValueError as err:
         raise SyncError(f"state file {path.name} is unreadable; fix it or run with --full") from err
 
 
-def next_state(state: dict, records: list[dict]) -> dict:
+def next_state(state: Json, records: list[Json]) -> Json:
     """Cursor = newest updated_at seen, plus the IDs at exactly that time (APIs filter with >=)."""
     if not records:
         return state
@@ -266,12 +279,13 @@ def next_state(state: dict, records: list[dict]) -> dict:
     return {"last_updated_at": newest, "ids_at_last_updated_at": sorted(ids, key=str)}
 
 
-def open_workbook(path: Path):
+def open_workbook(path: Path) -> tuple[Workbook, Worksheet]:
     if not path.exists():
         wb = Workbook()
-        wb.active.title = "tickets"
-        wb.active.append(HEADERS)
-        return wb, wb.active
+        ws = wb.worksheets[0]
+        ws.title = "tickets"
+        ws.append(HEADERS)
+        return wb, ws
     wb = load_workbook(path)
     if "tickets" not in wb.sheetnames:
         wb.create_sheet("tickets", 0).append(HEADERS)
@@ -281,13 +295,13 @@ def open_workbook(path: Path):
     return wb, wb["tickets"]
 
 
-def cell_value(key: str, value):
+def cell_value(key: str, value: Any) -> Any:
     if key in DATE_FIELDS and value:
         return parse_ts(value)
     return json.dumps(value) if isinstance(value, (dict, list)) else value
 
 
-def merge_rows(ws, records: list[dict], stats: Stats) -> None:
+def merge_rows(ws: Worksheet, records: list[Json], stats: Stats) -> None:
     """Append unknown IDs at the bottom; overwrite changed IDs in their existing row."""
     row_of = {ws.cell(r, 1).value: r for r in range(2, ws.max_row + 1)}
     for rec in sorted(records, key=lambda r: (parse_ts(r["updated_at"]), str(r["id"]))):
@@ -306,7 +320,7 @@ def merge_rows(ws, records: list[dict], stats: Stats) -> None:
             stats.unchanged += 1
 
 
-def style_sheet(ws, widths: list[int], date_cols: dict[int, str]) -> None:
+def style_sheet(ws: Worksheet, widths: list[int], date_cols: dict[int, str]) -> None:
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="305496")
@@ -319,11 +333,11 @@ def style_sheet(ws, widths: list[int], date_cols: dict[int, str]) -> None:
             row[col].number_format = fmt
 
 
-def write_summary(wb, ws) -> None:
+def write_summary(wb: Workbook, ws: Worksheet) -> None:
     """Rebuild 'daily_summary': tickets per created day, by current status and priority."""
     if "daily_summary" in wb.sheetnames:
         del wb["daily_summary"]
-    days: dict = {}
+    days: dict[date, Counter[str]] = {}
     for row in ws.iter_rows(min_row=2, values_only=True):
         created = row[COL["created_at"]]
         if row[0] is not None and isinstance(created, datetime):
@@ -342,7 +356,13 @@ def write_summary(wb, ws) -> None:
     style_sheet(sheet, [12, 8] + [15] * len(keys), {0: "yyyy-mm-dd"})
 
 
-def run_sync(cfg, token, transport=urllib_transport, sleep=None, full=False) -> Stats:
+def run_sync(
+    cfg: Config,
+    token: str,
+    transport: Transport = urllib_transport,
+    sleep: Sleep | None = None,
+    full: bool = False,
+) -> Stats:
     """One sync run. Tests pass a fake `transport` and `sleep`; `full` ignores the saved state."""
     sleep = time.sleep if sleep is None else sleep
     stats = Stats()

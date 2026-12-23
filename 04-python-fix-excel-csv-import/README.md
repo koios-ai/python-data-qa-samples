@@ -11,7 +11,7 @@ us what was wrong, and make sure it cannot quietly give a wrong number again."
 ## What was delivered
 
 - `before/monthly_totals.py`: the original script, unchanged, for comparison.
-- `after/monthly_totals.py`: the fixed script, standard library only, 208 lines.
+- `after/monthly_totals.py`: the fixed script, standard library only, 210 lines.
   - Encoding: UTF-8 with or without BOM, falls back to Windows-1252, `--encoding` override.
   - Delimiter: `csv.Sniffer` limited to `,` `;` TAB, checked against the header, `--delimiter` override.
   - Amounts: explicit rule `--decimal comma|dot|auto`; `auto` refuses ambiguous values such as `1.500`. Money is added as `Decimal`.

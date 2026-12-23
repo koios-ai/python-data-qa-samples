@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 import qa_run
 from qa_core import (
     CHROMIUM_ENV,
+    CheckSpec,
     Outcome,
     check_record,
     derive_bugs,
@@ -29,14 +32,15 @@ SEEDED_OUT = HERE / "sample_output"
 FIXED_OUT = SEEDED_OUT / "retest-after-fixes"
 
 
-def _load(folder: Path) -> dict:
-    return json.loads((folder / "results.json").read_text(encoding="utf-8"))
+def _load(folder: Path) -> dict[str, Any]:
+    results: dict[str, Any] = json.loads((folder / "results.json").read_text(encoding="utf-8"))
+    return results
 
 
-def _spec_registry():
+def _spec_registry() -> tuple[list[CheckSpec], Callable[..., Any], Callable[[str, str], dict[str, Any]]]:
     registry, check = make_registry()
 
-    def meta(cid, severity):
+    def meta(cid: str, severity: str) -> dict[str, Any]:
         return dict(
             id=cid,
             area="Basket",
@@ -50,15 +54,15 @@ def _spec_registry():
         )
 
     @check(**meta("C1", "Low"))
-    def low(page):
+    def low(page: object) -> Outcome:
         return Outcome(False, "broken", "It is broken.")
 
     @check(**meta("C2", "High"))
-    def high(page):
+    def high(page: object) -> Outcome:
         return Outcome(False, "broken", "It is broken.")
 
     @check(**meta("C3", "Medium"))
-    def ok(page):
+    def ok(page: object) -> Outcome:
         return Outcome(True, "fine")
 
     return registry, check, meta
@@ -67,7 +71,7 @@ def _spec_registry():
 # ------------------------------------------------------------ pure helpers
 
 
-def test_launch_options_prefers_channel_then_env_then_bundled():
+def test_launch_options_prefers_channel_then_env_then_bundled() -> None:
     assert launch_options("msedge", {CHROMIUM_ENV: "/x/chrome"}) == {"channel": "msedge"}
     assert launch_options(None, {CHROMIUM_ENV: " /x/chrome "}) == {"executable_path": "/x/chrome"}
     assert launch_options(None, {CHROMIUM_ENV: ""}) == {}
@@ -84,7 +88,7 @@ def test_launch_options_prefers_channel_then_env_then_bundled():
         (0, 0, 375, (False, 0)),
     ],
 )
-def test_horizontal_fit(left, width, edge, result):
+def test_horizontal_fit(left: int, width: int, edge: int, result: tuple[bool, int]) -> None:
     assert horizontal_fit(left, width, edge) == result
 
 
@@ -100,11 +104,11 @@ def test_horizontal_fit(left, width, edge, result):
         ("", "€24.00", False),
     ],
 )
-def test_is_valid_quantity_line(shown, line, ok):
+def test_is_valid_quantity_line(shown: str, line: str, ok: bool) -> None:
     assert is_valid_quantity_line(shown, line, unit_price=24) is ok
 
 
-def test_registry_rejects_duplicates_and_unknown_values():
+def test_registry_rejects_duplicates_and_unknown_values() -> None:
     _, check, meta = _spec_registry()
     with pytest.raises(ValueError, match="duplicate"):
         check(**meta("C1", "Low"))(lambda page: Outcome(True, ""))
@@ -114,7 +118,7 @@ def test_registry_rejects_duplicates_and_unknown_values():
         check(**{**meta("C8", "Low"), "viewport": "tablet"})(lambda page: Outcome(True, ""))
 
 
-def test_failed_checks_become_bugs_ordered_by_severity():
+def test_failed_checks_become_bugs_ordered_by_severity() -> None:
     registry, _, _ = _spec_registry()
     rows = [check_record(spec, spec.run(None)) for spec in registry]
     rows.append(check_record(registry[0], None, "TimeoutError: no #total"))
@@ -138,7 +142,7 @@ def test_failed_checks_become_bugs_ordered_by_severity():
     )
 
 
-def test_report_without_bugs_says_so_and_escapes_pipes():
+def test_report_without_bugs_says_so_and_escapes_pipes() -> None:
     results = _load(FIXED_OUT)
     results["checks"][0]["observed"] = "a | b"
     text = render_report(results)
@@ -150,7 +154,7 @@ def test_report_without_bugs_says_so_and_escapes_pipes():
 # ------------------------------------------------------- check registry
 
 
-def test_registry_has_ten_documented_checks():
+def test_registry_has_ten_documented_checks() -> None:
     ids = [spec.id for spec in qa_run.CHECKS]
     assert ids == [f"C{n}" for n in range(1, expected.CHECK_COUNT + 1)]
     for spec in qa_run.CHECKS:
@@ -160,7 +164,7 @@ def test_registry_has_ten_documented_checks():
 # ------------------------------------------------- committed sample output
 
 
-def test_committed_seeded_results_match_readme_numbers():
+def test_committed_seeded_results_match_readme_numbers() -> None:
     results = _load(SEEDED_OUT)
     summary = results["summary"]
     assert {k: summary[k] for k in expected.SEEDED} == expected.SEEDED
@@ -175,13 +179,13 @@ def test_committed_seeded_results_match_readme_numbers():
     ]
 
 
-def test_committed_retest_results_all_pass():
+def test_committed_retest_results_all_pass() -> None:
     summary = _load(FIXED_OUT)["summary"]
     assert {k: summary[k] for k in expected.FIXED} == expected.FIXED
 
 
 @pytest.mark.parametrize("folder", [SEEDED_OUT, FIXED_OUT], ids=["seeded", "retest"])
-def test_committed_report_and_checklist_are_in_sync(folder):
+def test_committed_report_and_checklist_are_in_sync(folder: Path) -> None:
     results = _load(folder)
     assert (folder / "QA_REPORT.md").read_text(encoding="utf-8") == render_report(results)
     checklist = (folder / "REGRESSION_CHECKLIST.md").read_text(encoding="utf-8")
@@ -194,19 +198,16 @@ def test_committed_report_and_checklist_are_in_sync(folder):
     assert "/home/" not in raw and "C:\\" not in raw and "127.0.0.1:" not in raw
 
 
-def test_checklist_has_one_item_per_check():
+def test_checklist_has_one_item_per_check() -> None:
     text = render_checklist(qa_run.CHECKS, qa_run.SITE)
     assert text.count("- [ ] **C") == expected.CHECK_COUNT
 
 
-def test_readme_quotes_the_asserted_numbers():
+def test_readme_quotes_the_asserted_numbers() -> None:
     readme = (HERE / "README.md").read_text(encoding="utf-8")
     s, sev = expected.SEEDED, expected.SEEDED_BY_SEVERITY
     assert f"{s['checks']} checks: {s['passed']} passed, {s['failed']} failed." in readme
-    assert (
-        f"{s['failed']} bugs: {sev['High']} high, {sev['Medium']} medium, {sev['Low']} low."
-        in readme
-    )
+    assert f"{s['failed']} bugs: {sev['High']} high, {sev['Medium']} medium, {sev['Low']} low." in readme
     assert f"{s['failed']} bugs found and reported" in readme
     assert "75% of the button is visible" in readme and expected.CHECKOUT_VISIBLE.startswith("75%")
     f = expected.FIXED
@@ -216,7 +217,7 @@ def test_readme_quotes_the_asserted_numbers():
     assert readme.rstrip().endswith("I remain accountable for it.")
 
 
-def test_run_refuses_a_non_empty_output_folder(tmp_path, capsys):
+def test_run_refuses_a_non_empty_output_folder(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     keep = tmp_path / "notes.txt"
     keep.write_text("client notes", encoding="utf-8")
     assert qa_run.main(["--out", str(tmp_path)]) == 1

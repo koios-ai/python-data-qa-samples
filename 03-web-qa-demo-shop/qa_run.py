@@ -25,10 +25,11 @@ import time
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from qa_core import (
     VIEWPORTS,
+    CheckSpec,
     Outcome,
     check_record,
     derive_bugs,
@@ -43,7 +44,9 @@ from qa_core import (
 )
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page
+    from collections.abc import Iterator
+
+    from playwright.sync_api import Browser, BrowserContext, Page
 
 HERE = Path(__file__).resolve().parent
 SITE = "Fernbrook Demo Shop"
@@ -62,16 +65,19 @@ TARGETS = {
     },
 }
 SCOPE = [
-    "Flows: product search, basket (add item, change quantity), newsletter sign-up, "
-    "footer links, basket layout on a phone-sized screen.",
-    "Checks are scripted with Playwright and run in a real browser engine. "
-    "AI coding tools did most of the implementation of the checks and the report "
-    "template; every result below is generated from the recorded run.",
+    (
+        "Flows: product search, basket (add item, change quantity), newsletter sign-up, "
+        "footer links, basket layout on a phone-sized screen."
+    ),
+    (
+        "Checks are scripted with Playwright and run in a real browser engine. "
+        "AI coding tools did most of the implementation of the checks and the report "
+        "template; every result below is generated from the recorded run."
+    ),
     "Each check starts from a fresh browser context, so one failure cannot hide another.",
 ]
 LIMITATIONS = [
-    "The Fernbrook Demo Shop was built for this sample, with bugs seeded on purpose. "
-    "It is not a client site.",
+    ("The Fernbrook Demo Shop was built for this sample, with bugs seeded on purpose. It is not a client site."),
     "Phone results use viewport and touch emulation in a desktop browser engine, not real devices.",
     "One browser engine per run. Other browsers are not covered unless requested.",
     "No security, load, accessibility audit or payment testing.",
@@ -179,8 +185,7 @@ def add_item_updates_total(page: Page) -> Outcome:
     expected="The line and the basket total both show €48.00.",
     severity="High",
     bug_title="Total does not update when the quantity changes",
-    impact="Customers see a wrong total right before checkout; likely to cause "
-    "abandoned orders and support tickets.",
+    impact="Customers see a wrong total right before checkout; likely to cause abandoned orders and support tickets.",
 )
 def quantity_change_updates_total(page: Page) -> Outcome:
     page.locator('.card[data-id="monstera"] button').click()
@@ -251,8 +256,7 @@ def empty_email_rejected(page: Page) -> Outcome:
     expected="An error asks for a valid email address.",
     severity="Medium",
     bug_title="Incomplete email addresses are accepted",
-    impact="Invalid addresses enter the mailing list; the welcome email bounces "
-    "and the subscriber is lost.",
+    impact="Invalid addresses enter the mailing list; the welcome email bounces and the subscriber is lost.",
 )
 def incomplete_email_rejected(page: Page) -> Outcome:
     msg = _subscribe(page, "name@")
@@ -312,8 +316,7 @@ def faq_link_opens(page: Page) -> Outcome:
     expected="The shipping and returns policy opens (HTTP 200).",
     severity="Low",
     bug_title="'Shipping & returns' link leads to a missing page",
-    impact="Buyers cannot check delivery costs or return rules, a common reason "
-    "to leave before paying.",
+    impact="Buyers cannot check delivery costs or return rules, a common reason to leave before paying.",
 )
 def shipping_link_opens(page: Page) -> Outcome:
     href, status = _follow_footer_link(page, "Shipping & returns")
@@ -351,7 +354,9 @@ def checkout_fits_phone(page: Page) -> Outcome:
     panel = page.locator("#cart").bounding_box()
     # The basket panel clips its content, so the visible edge is the nearer of
     # the panel's right edge and the screen's right edge.
-    edge = min(page.viewport_size["width"], panel["x"] + panel["width"])
+    if button is None or panel is None:
+        raise RuntimeError("the checkout button or the basket panel is not visible")
+    edge = min(VIEWPORTS["phone"]["width"], panel["x"] + panel["width"])
     fits, share = horizontal_fit(button["x"], button["width"], edge)
     right = button["x"] + button["width"]
     observed = (
@@ -422,7 +427,7 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 
 @contextmanager
-def serve(folder: Path):
+def serve(folder: Path) -> Iterator[str]:
     """Serve a folder on 127.0.0.1 with a free port; yield the base URL."""
     handler = functools.partial(_QuietHandler, directory=str(folder))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -435,9 +440,9 @@ def serve(folder: Path):
         server.server_close()
 
 
-def _new_context(browser, viewport: str):
+def _new_context(browser: Browser, viewport: str) -> BrowserContext:
     vp = VIEWPORTS[viewport]
-    kwargs = {"viewport": {"width": vp["width"], "height": vp["height"]}, "device_scale_factor": 2}
+    kwargs: dict[str, Any] = {"viewport": {"width": vp["width"], "height": vp["height"]}, "device_scale_factor": 2}
     if viewport == "phone":
         kwargs.update(is_mobile=True, has_touch=True)
     context = browser.new_context(**kwargs)
@@ -445,7 +450,7 @@ def _new_context(browser, viewport: str):
     return context
 
 
-def _evidence(page: Page, spec, outcome: Outcome, shots: Path) -> str | None:
+def _evidence(page: Page, spec: CheckSpec, outcome: Outcome, shots: Path) -> str | None:
     if not outcome.mark:
         return None
     page.evaluate("window.scrollTo(0, 0)")
@@ -457,14 +462,12 @@ def _evidence(page: Page, spec, outcome: Outcome, shots: Path) -> str | None:
     return f"screenshots/{name}"
 
 
-def run_suite(target: str = "seeded", out: Path | None = None, channel: str | None = None) -> dict:
+def run_suite(target: str = "seeded", out: Path | None = None, channel: str | None = None) -> dict[str, Any]:
     """Run every registered check against a target and write the deliverables."""
     cfg = TARGETS[target]
     out = Path(out) if out else HERE / cfg["out"]
     if out.exists() and any(out.iterdir()):
-        raise FileExistsError(
-            f"{out} is not empty. Choose a new folder with --out; existing files are kept."
-        )
+        raise FileExistsError(f"{out} is not empty. Choose a new folder with --out; existing files are kept.")
     from playwright.sync_api import sync_playwright
 
     shots = out / "screenshots"
@@ -516,7 +519,7 @@ def run_suite(target: str = "seeded", out: Path | None = None, channel: str | No
     return results
 
 
-def write_outputs(results: dict, out: Path) -> None:
+def write_outputs(results: dict[str, Any], out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     text = json.dumps(results, indent=2, ensure_ascii=False) + "\n"
     (out / "results.json").write_text(text, encoding="utf-8")

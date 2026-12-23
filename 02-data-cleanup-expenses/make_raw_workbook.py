@@ -13,6 +13,7 @@ import argparse
 import random
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Any
 
 from openpyxl import Workbook
 
@@ -59,7 +60,7 @@ def messy_text(rng: random.Random, value: str) -> str:
     return value.replace(" ", "\xa0", 1)  # non-breaking space from a copy-paste
 
 
-def messy_id(rng: random.Random, entry_id: int):
+def messy_id(rng: random.Random, entry_id: int) -> str | int:
     style = rng.random()
     if style < 0.70:
         return f"{entry_id:05d}"
@@ -70,7 +71,7 @@ def messy_id(rng: random.Random, entry_id: int):
     return str(entry_id)
 
 
-def messy_date(rng: random.Random, day: date):
+def messy_date(rng: random.Random, day: date) -> str | date:
     style = rng.random()
     if style < 0.40:
         return day  # a real Excel date cell
@@ -81,7 +82,7 @@ def messy_date(rng: random.Random, day: date):
     return f"{day.day}.{day.month}.{day.year} "
 
 
-def messy_amount(rng: random.Random, cents: int):
+def messy_amount(rng: random.Random, cents: int) -> str | float:
     euros, rest = divmod(cents, 100)
     style = rng.random()
     if style < 0.45:
@@ -106,7 +107,7 @@ def messy_category(rng: random.Random, category: str) -> str:
     return messy_text(rng, category)
 
 
-def base_entry(rng: random.Random, entry_id: int) -> dict:
+def base_entry(rng: random.Random, entry_id: int) -> dict[str, Any]:
     supplier, category, low, high = rng.choice(SUPPLIERS)
     return {
         "id": entry_id,
@@ -118,7 +119,7 @@ def base_entry(rng: random.Random, entry_id: int) -> dict:
     }
 
 
-def render(rng: random.Random, entry: dict) -> list:
+def render(rng: random.Random, entry: dict[str, Any]) -> list[Any]:
     return [
         messy_id(rng, entry["id"]),
         messy_date(rng, entry["date"]),
@@ -129,22 +130,23 @@ def render(rng: random.Random, entry: dict) -> list:
     ]
 
 
-def build_rows() -> list[list | None]:
+def build_rows() -> list[list[Any] | None]:
     """Rendered data rows in sheet order; None marks a completely empty row."""
     rng = random.Random(SEED)
     ids = rng.sample(range(1, 9000), BASE_ENTRIES + 20)
     entries = [base_entry(rng, i) for i in ids[:BASE_ENTRIES]]
     spare = iter(ids[BASE_ENTRIES:])
-    rows: list[list | None] = [render(rng, e) for e in entries]
-    extras = []
+    originals = [render(rng, e) for e in entries]
+    rows: list[list[Any] | None] = [*originals]
+    extras: list[list[Any] | None] = []
 
     # 18 duplicates: 10 pasted again unchanged, 8 typed again in another format.
     picked = rng.sample(range(BASE_ENTRIES), 22)
     for n, index in enumerate(picked[:18]):
-        extras.append(list(rows[index]) if n < 10 else render(rng, entries[index]))
+        extras.append(list(originals[index]) if n < 10 else render(rng, entries[index]))
 
     # 3 IDs that appear twice with different content (all versions held).
-    for index, change in zip(picked[18:21], ("cents", "date", "supplier")):
+    for index, change in zip(picked[18:21], ("cents", "date", "supplier"), strict=True):
         other = dict(entries[index])
         if change == "cents":
             other["cents"] += 1000
@@ -161,7 +163,7 @@ def build_rows() -> list[list | None]:
     extras.append(broken)
 
     # Single rows with one value the rules must not guess.
-    def bad(column: int, value) -> list:
+    def bad(column: int, value: object) -> list[Any]:
         row = render(rng, base_entry(rng, next(spare)))
         row[column] = value
         return row
@@ -186,9 +188,9 @@ def build_rows() -> list[list | None]:
     return rows
 
 
-def build_workbook():
+def build_workbook() -> Workbook:
     workbook = Workbook()
-    sheet = workbook.active
+    sheet = workbook.worksheets[0]
     sheet.title = RULES["sheet"]
     sheet.append(RULES["header"])
     for number, values in enumerate(build_rows(), 2):

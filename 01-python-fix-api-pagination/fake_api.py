@@ -6,13 +6,16 @@ script's HTTP transport, transport(cursor, limit) -> page dict.
 
 import base64
 import json
+from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 
 FIXTURE = Path(__file__).parent / "fixtures" / "orders.json"
 
 
-def load_orders(path: Path = FIXTURE) -> list[dict]:
-    return json.loads(path.read_text(encoding="utf-8"))
+def load_orders(path: Path = FIXTURE) -> list[dict[str, Any]]:
+    orders: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
+    return orders
 
 
 class FakeOrdersAPI:
@@ -23,13 +26,19 @@ class FakeOrdersAPI:
     ConnectionError, the way the HTTP transport reports an HTTP 503.
     """
 
-    def __init__(self, orders, *, max_page_size=100, fail_calls=()):
+    def __init__(
+        self,
+        orders: Iterable[dict[str, Any]],
+        *,
+        max_page_size: int = 100,
+        fail_calls: Iterable[int] = (),
+    ) -> None:
         self.orders = list(orders)
         self.max_page_size = max_page_size
         self.fail_calls = set(fail_calls)
         self.calls: list[tuple[str | None, int]] = []
 
-    def __call__(self, cursor: str | None, limit: int) -> dict:
+    def __call__(self, cursor: str | None, limit: int) -> dict[str, Any]:
         self.calls.append((cursor, limit))
         if len(self.calls) in self.fail_calls:
             raise ConnectionError("simulated HTTP 503 from orders API")

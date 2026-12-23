@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 
 import httpx
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Comment
 from pydantic import BaseModel, HttpUrl, ValidationError
 
 USER_AGENT = "verified-briefs-demo"
@@ -98,6 +98,7 @@ class Model(Protocol):
 NOISE_TAGS = ["script", "style", "noscript", "template", "svg", "nav", "footer", "aside"]
 NOISE_TAGS += ["button", "select", "option", "input", "textarea"]
 NOISE_ROLES = ["navigation", "contentinfo", "dialog", "alertdialog"]
+HIDDEN = "[hidden], [aria-hidden=true], [style*='display:none' i], [style*='display: none' i]"
 NOISE_NAME = re.compile(
     r"cookie|consent|gdpr|onetrust|didomi|usercentrics|navbar|breadcrumb|newsletter|site-?footer",
     re.I,
@@ -111,9 +112,11 @@ JAVASCRIPT_NOTICE = re.compile(r"(enable|requires?|turn on|activate) javascript"
 def page_text(html: str) -> str:
     """Readable text of a page, one block per line, without menus, banners and footers."""
     soup = BeautifulSoup(html, "html.parser")
+    for comment in soup.find_all(string=lambda node: isinstance(node, Comment)):
+        comment.extract()
     for tag in soup(NOISE_TAGS) + soup.select("header ul, header ol"):
         tag.decompose()
-    for tag in soup.find_all(attrs={"role": NOISE_ROLES}):
+    for tag in soup.find_all(attrs={"role": NOISE_ROLES}) + soup.select(HIDDEN):
         tag.decompose()
     total = len(soup.get_text())
     for tag in soup.find_all(True):
@@ -161,6 +164,8 @@ STOPWORDS |= {"their", "they", "this", "to", "us", "we", "who", "with", "you", "
 NUMBER_WORDS = "one two three four five six seven eight nine ten eleven twelve".split()
 SCALES = {"k": 10**3, "thousand": 10**3, "m": 10**6, "million": 10**6}
 SCALES |= {"bn": 10**9, "billion": 10**9}
+CURRENCY = {"$": "$", "usd": "$", "€": "€", "eur": "€", "£": "£", "gbp": "£"}
+MONEY = re.compile(r"(\$|€|£|\b(?:usd|eur|gbp)\b)")
 NUMBER = re.compile(r"(\d+(?:[.,]\d+)*)\s*(%|percent\b|(?:k|thousand|m|million|bn|billion)\b)?")
 ABBREVIATION = re.compile(r"\b(?:St|Dr|Mr|Mrs|Ms|Inc|Ltd|Co|Corp|No|vs|approx|[A-Z])\.$")
 
@@ -181,7 +186,7 @@ def sentences(line: str) -> list[str]:
 
 
 def numbers(text: str) -> set[str]:
-    """Every number with its scale and percent sign: 5 million and 5 billion are different."""
+    """Every number with scale, percent sign and currencies: 5 million is not 5 billion."""
     text = normalise(text)
     found = {str(n) for n, word in enumerate(NUMBER_WORDS, 1) if re.search(rf"\b{word}\b", text)}
     for digits, unit in NUMBER.findall(text):
@@ -192,7 +197,7 @@ def numbers(text: str) -> set[str]:
             found.add(f"{float(plain):.12g}%")
         else:
             found.add(f"{float(plain) * SCALES.get(unit, 1):.12g}")
-    return found
+    return found | {CURRENCY[sign] for sign in MONEY.findall(text)}
 
 
 def stem(word: str) -> str:
@@ -232,7 +237,7 @@ def overlap(part: str, sentence: str) -> float:
 
 
 def in_order(quote: str, sentence: str) -> bool:
-    """Who does what must not change: "Nike bought us" is not "We bought Nike"."""
+    """Most words must come in the same order: "Nike bought Acme" is not "Acme bought Nike"."""
     present = content(sentence)
     wanted = [word for word in content(quote) if word in present]
     row = [0] * (len(present) + 1)
@@ -353,7 +358,8 @@ class Runner:
         parts = urlsplit(base)
         try:
             url = f"{parts.scheme}://{parts.netloc}/robots.txt"
-            response = await self.client.get(url, headers={"User-Agent": USER_AGENT})
+            headers = {"User-Agent": USER_AGENT}
+            response = await self.client.get(url, headers=headers, follow_redirects=True)
             rules.parse(response.text.splitlines() if response.status_code == 200 else [])
         except httpx.HTTPError:
             rules.parse([])

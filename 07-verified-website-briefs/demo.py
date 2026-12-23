@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import httpx
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from playwright.async_api import async_playwright
 
 from briefs import Brief, ModelReply, Page, Render, Runner
@@ -86,7 +87,11 @@ async def chromium() -> AsyncIterator[Render]:
         async def render(url: str) -> str:
             page = await browser.new_page()
             try:
-                await page.goto(url, wait_until="networkidle", timeout=15_000)
+                await page.goto(url, wait_until="domcontentloaded", timeout=15_000)
+                try:  # a chat widget or tracker can keep the network busy forever
+                    await page.wait_for_load_state("networkidle", timeout=3_000)
+                except PlaywrightTimeoutError:
+                    pass  # use what is on screen by now
                 return await page.content()
             finally:
                 await page.close()

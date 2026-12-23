@@ -25,15 +25,17 @@ and our code should throw out the rest."
   Output is validated with Pydantic.
 - Reading a site: `robots.txt` is respected, redirects are followed, and `/about-us` is
   tried if `/about` does not exist. A bad about page does not lose the homepage.
-- When to use the browser: the plain HTML is cleaned first (menus, cookie banners, footers
-  and scripts removed). If fewer than 200 readable characters remain, or little more than
-  "please enable JavaScript", the page is rendered with Playwright. The size of the HTML
-  says nothing, because a JavaScript app ships a lot of code and an empty page.
+- When to use the browser: the plain HTML is cleaned first (menus, cookie banners, footers,
+  scripts, comments and hidden elements removed). If fewer than 200 readable characters
+  remain, or little more than "please enable JavaScript", the page is rendered with
+  Playwright. The size of the HTML says nothing, because a JavaScript app ships a lot of
+  code and an empty page.
 - Checking a quote: first an exact match, ignoring case, spacing and quote marks. Otherwise
-  the closest sentence is taken if it has at least 85% of the quote's content words, in the
-  same order, and all its numbers. Words such as "not", "don't", "except" or "stopped" must
-  agree both times, so "850 offices" is never accepted from "85 offices", and "ships
-  outside the EU" is never accepted from "We don't ship outside the EU".
+  the closest sentence is taken if it has at least 85% of the quote's content words, mostly
+  in the same order, and all its numbers and currencies. Words such as "not", "don't",
+  "except" or "stopped" must agree both times, so "850 offices" is never accepted from
+  "85 offices", and "ships outside the EU" is never accepted from "We don't ship outside
+  the EU".
 - Checking the claim: it must share its numbers, its negations and at least half of its
   content words with that sentence.
 - Token counts and cost are logged per company from prices you set.
@@ -82,7 +84,7 @@ On macOS or Linux, use `python3` instead of `py`.
 ## How it was verified
 
 ```bash
-python -m pytest -q      # 56 passed
+python -m pytest -q      # 61 passed
 ruff check .
 ruff format --check .
 ```

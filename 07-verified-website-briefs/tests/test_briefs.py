@@ -44,6 +44,8 @@ def test_page_text_drops_menus_banners_footers_and_scripts():
         ("<form><p>Page in a form</p><input value='x'></form>", "Page in a form"),
         ("<div class='no-cookie-consent'><p>Real text</p></div>", "Real text"),
         ("<div id='onetrust-banner-sdk'>Cookies!</div><p>Real text</p>", "Real text"),
+        ("<!-- <p>Trusted by 500 hospitals.</p> --><p>Real text</p>", "Real text"),
+        ("<p style='display:none'>Old</p><p hidden>Old</p><p>Real text</p>", "Real text"),
         ("<header><ul><li>Menu</li></ul><h1>Hero</h1></header><p>Text</p>", "Hero\nText"),
     ],
 )
@@ -56,6 +58,7 @@ def test_needs_browser_looks_at_readable_text_not_html_size():
     banner = "<div class='cookie-consent'><p>" + "We value your privacy. " * 40 + "</p></div>"
     assert needs_browser(app)
     assert needs_browser(app + banner)
+    assert needs_browser("<!-- " + "Notes for developers. " * 40 + "-->" + app)
     assert needs_browser("<div>" + "Please enable JavaScript to use this site. " * 8 + "</div>")
     assert not needs_browser(LONG)
 
@@ -98,6 +101,7 @@ def test_unsupported_quotes_find_nothing(quote):
         ("We sell to hotels but not to restaurants", "We sell to restaurants but not to hotels."),
         ("We run ten stores in Ghent", "We run two stores in Ghent."),
         ("Revenue reached $5 million in May", "Revenue reached $5 billion in May."),
+        ("Revenue reached $5 million in May", "Revenue reached €5 million in May."),
         ("We work with 50% of shops in Ghent", "We work with 50 shops in Ghent."),
         ("We make men's running shoes", "We make women's running shoes."),
     ],
@@ -252,6 +256,20 @@ def test_robots_txt_is_respected():
         if request.url.path == "/robots.txt":
             return httpx.Response(200, text="User-agent: *\nDisallow: /")
         raise AssertionError("page must not be requested")
+
+    [brief], _ = run(handler, {"acme": "https://a.test"})
+    assert brief.status == "skipped" and "robots.txt" in brief.failed_pages["/"]
+
+
+def test_robots_txt_is_found_behind_a_redirect():
+    def handler(request):
+        if request.url.host == "a.test":
+            return httpx.Response(
+                301, headers={"location": f"https://www.a.test{request.url.path}"}
+            )
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nDisallow: /")
+        return httpx.Response(200, text=LONG)
 
     [brief], _ = run(handler, {"acme": "https://a.test"})
     assert brief.status == "skipped" and "robots.txt" in brief.failed_pages["/"]

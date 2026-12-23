@@ -1,5 +1,8 @@
+import asyncio
 import json
 import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import demo
@@ -25,3 +28,34 @@ def test_every_kept_sentence_is_really_on_its_page():
     for company, fact in facts:
         name = "about.html" if fact["url"].endswith("/about") else "index.html"
         assert fact["sentence"] in (FOLDER / "sites" / company / name).read_text(encoding="utf-8")
+
+
+def test_page_that_never_stops_loading_is_still_read():
+    html = b"""<body><div id="app"></div><script>
+    document.getElementById("app").innerHTML = "<p>Text written by JavaScript.</p>";
+    setInterval(() => fetch("/poll"), 100);
+    </script></body>"""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+
+        def log_message(self, *args):
+            pass
+
+    async def render(url):
+        async with demo.chromium() as browser:
+            return await browser(url)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        content = asyncio.run(render(f"http://127.0.0.1:{server.server_port}/"))
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert "Text written by JavaScript." in content

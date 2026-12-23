@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Tidewell</title></head>
+<body>
+<div id="cookie-consent"><p>We value your privacy. This website stores cookies on your device to remember your settings, to measure traffic and to show relevant offers. You can change your choice at any time in the privacy centre.</p></div>
+<div id="app"></div>
+<script>
+  const about = location.pathname.endsWith("/about");
+  const blocks = about
+    ? ["Tidewell started in 2019 as a side project of two marine biologists.",
+       "Today we work with 46 aquariums and fish shops in Scandinavia, and we answer every support request ourselves within one working day."]
+    : ["Tidewell makes water testing kits for saltwater aquariums.",
+       "Each kit measures 7 values in one test and sends the result to your phone. Shops can order refill packs by subscription, and private owners can buy single kits in our online store."];
+  setTimeout(() => {
+    document.getElementById("app").innerHTML = blocks.map((b) => `<p>${b}</p>`).join("");
+  }, 150);
+</script>
+</body>
+</html>

@@ -26,6 +26,7 @@ jobs:
           - 04-python-fix-excel-csv-import
           - 05-excel-merge-reconcile
           - 06-api-to-spreadsheet-sync
+          - 07-verified-website-briefs
         # Minimum line coverage per sample, just below the measured value.
         include:
           - { sample: 01-python-fix-api-pagination, floor: 95 }
@@ -34,6 +35,7 @@ jobs:
           - { sample: 04-python-fix-excel-csv-import, floor: 79 }
           - { sample: 05-excel-merge-reconcile, floor: 98 }
           - { sample: 06-api-to-spreadsheet-sync, floor: 92 }
+          - { sample: 07-verified-website-briefs, floor: 94 }
     defaults:
       run:
         working-directory: ${{ matrix.sample }}
@@ -44,8 +46,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Install requirements
         run: python -m pip install -r requirements.txt ruff==0.14.14
-      - name: Install Chromium for the QA sample
-        if: matrix.sample == '03-web-qa-demo-shop'
+      - name: Install Chromium for the browser samples
+        if: matrix.sample == '03-web-qa-demo-shop' || matrix.sample == '07-verified-website-briefs'
         run: python -m playwright install --with-deps chromium
       - name: Lint
         run: |

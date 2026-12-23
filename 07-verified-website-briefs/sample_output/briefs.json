@@ -1,0 +1,181 @@
+[
+  {
+    "company": "brightloom",
+    "status": "ok",
+    "facts": [
+      {
+        "category": "sells",
+        "claim": "Made-to-measure curtains and blinds",
+        "sentence": "Brightloom sells made-to-measure curtains and blinds for rental apartments.",
+        "url": "http://demo.local/brightloom/",
+        "match": "exact"
+      },
+      {
+        "category": "notable",
+        "claim": "Hiring two pattern cutters for a new studio in Porto",
+        "sentence": "We are hiring two pattern cutters for our new studio in Porto.",
+        "url": "http://demo.local/brightloom/about",
+        "match": "repaired"
+      },
+      {
+        "category": "customers",
+        "claim": "Tenants who may not drill",
+        "sentence": "Everything can be hung without drilling, so tenants get their deposit back.",
+        "url": "http://demo.local/brightloom/",
+        "match": "repaired"
+      }
+    ],
+    "dropped": [
+      {
+        "claim": "Raised a seed round",
+        "quote": "Brightloom recently raised a seed round led by a Lisbon fund.",
+        "reason": "no sentence on the page supports the quote"
+      }
+    ],
+    "rendered_pages": [],
+    "retries": 0,
+    "tokens_in": 655,
+    "tokens_out": 236,
+    "cost_usd": 0.001835,
+    "error": null
+  },
+  {
+    "company": "harborline",
+    "status": "ok",
+    "facts": [
+      {
+        "category": "sells",
+        "claim": "Freshly roasted coffee for offices",
+        "sentence": "Harborline delivers freshly roasted coffee to offices in Hamburg and Bremen.",
+        "url": "http://demo.local/harborline/",
+        "match": "exact"
+      }
+    ],
+    "dropped": [
+      {
+        "claim": "Supplies 850 offices",
+        "quote": "We supply 850 offices with between 5 and 200 employees.",
+        "reason": "no sentence on the page supports the quote"
+      },
+      {
+        "claim": "Supplies more than 100 offices",
+        "quote": "We supply 85 offices with between 5 and 200 employees.",
+        "reason": "the claim has a number that its sentence does not have"
+      }
+    ],
+    "rendered_pages": [],
+    "retries": 2,
+    "tokens_in": 402,
+    "tokens_out": 165,
+    "cost_usd": 0.001227,
+    "error": null
+  },
+  {
+    "company": "northpeak-bikes",
+    "status": "ok",
+    "facts": [
+      {
+        "category": "sells",
+        "claim": "Builds steel touring bikes to order",
+        "sentence": "Northpeak Bikes builds steel touring bikes to order in a small workshop in Bergen.",
+        "url": "http://demo.local/northpeak-bikes/",
+        "match": "exact"
+      },
+      {
+        "category": "customers",
+        "claim": "Long-distance riders",
+        "sentence": "Most of our customers are long-distance riders who plan trips of a week or more.",
+        "url": "http://demo.local/northpeak-bikes/",
+        "match": "exact"
+      },
+      {
+        "category": "notable",
+        "claim": "Launched a cargo bike in October 2026",
+        "sentence": "In October 2026 we launched our first cargo model, the Fjord Hauler.",
+        "url": "http://demo.local/northpeak-bikes/about",
+        "match": "exact"
+      }
+    ],
+    "dropped": [
+      {
+        "claim": "Offers more than 10,000 products",
+        "quote": "Free shipping on 10,000 products",
+        "reason": "no sentence on the page supports the quote"
+      }
+    ],
+    "rendered_pages": [],
+    "retries": 0,
+    "tokens_in": 612,
+    "tokens_out": 214,
+    "cost_usd": 0.001682,
+    "error": null
+  },
+  {
+    "company": "olive-and-oak",
+    "status": "skipped",
+    "facts": [],
+    "dropped": [],
+    "rendered_pages": [],
+    "retries": 2,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "cost_usd": 0.0,
+    "error": "HTTPStatusError: Server error '500 Internal Server Error' for url 'http://demo.local/olive-and-oak/'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500"
+  },
+  {
+    "company": "quillstone",
+    "status": "ok",
+    "facts": [
+      {
+        "category": "sells",
+        "claim": "Notebooks and greeting cards for bookshops",
+        "sentence": "Quillstone prints notebooks and greeting cards for independent bookshops.",
+        "url": "http://demo.local/quillstone/",
+        "match": "exact"
+      }
+    ],
+    "dropped": [
+      {
+        "claim": "Ships outside the European Union",
+        "quote": "We ship outside the European Union.",
+        "reason": "no sentence on the page supports the quote"
+      }
+    ],
+    "rendered_pages": [],
+    "retries": 0,
+    "tokens_in": 431,
+    "tokens_out": 158,
+    "cost_usd": 0.001221,
+    "error": null
+  },
+  {
+    "company": "tidewell",
+    "status": "ok",
+    "facts": [
+      {
+        "category": "sells",
+        "claim": "Water testing kits for saltwater aquariums",
+        "sentence": "Tidewell makes water testing kits for saltwater aquariums.",
+        "url": "http://demo.local/tidewell/",
+        "match": "exact"
+      },
+      {
+        "category": "customers",
+        "claim": "Works with 46 aquariums and fish shops",
+        "sentence": "Today we work with 46 aquariums and fish shops in Scandinavia, and we answer every support request ourselves within one working day.",
+        "url": "http://demo.local/tidewell/about",
+        "match": "exact"
+      }
+    ],
+    "dropped": [],
+    "rendered_pages": [
+      "/",
+      "/about"
+    ],
+    "retries": 0,
+    "tokens_in": 588,
+    "tokens_out": 170,
+    "cost_usd": 0.001438,
+    "error": null
+  }
+]

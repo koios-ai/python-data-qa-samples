@@ -1,0 +1,122 @@
+{
+  "northpeak-bikes": {
+    "tokens_in": 612,
+    "tokens_out": 214,
+    "facts": [
+      {
+        "category": "sells",
+        "claim": "Builds steel touring bikes to order",
+        "quote": "Northpeak Bikes builds steel touring bikes to order in a small workshop in Bergen.",
+        "page": "/"
+      },
+      {
+        "category": "customers",
+        "claim": "Long-distance riders",
+        "quote": "Most of our customers are long-distance riders who plan trips of a week or more.",
+        "page": "/"
+      },
+      {
+        "category": "notable",
+        "claim": "Launched a cargo bike in October 2026",
+        "quote": "In October 2026 we launched our first cargo model, the Fjord Hauler.",
+        "page": "/about"
+      },
+      {
+        "category": "notable",
+        "claim": "Offers more than 10,000 products",
+        "quote": "Free shipping on 10,000 products",
+        "page": "/"
+      }
+    ]
+  },
+  "brightloom": {
+    "tokens_in": 655,
+    "tokens_out": 236,
+    "facts": [
+      {
+        "category": "sells",
+        "claim": "Made-to-measure curtains and blinds",
+        "quote": "Brightloom sells made-to-measure curtains and blinds for rental apartments.",
+        "page": "/"
+      },
+      {
+        "category": "notable",
+        "claim": "Hiring two pattern cutters for a new studio in Porto",
+        "quote": "The company is hiring two pattern cutters for a new Porto studio",
+        "page": "/about"
+      },
+      {
+        "category": "customers",
+        "claim": "Tenants who may not drill",
+        "quote": "Curtains can be hung without drilling so tenants get the deposit back",
+        "page": "/"
+      },
+      {
+        "category": "notable",
+        "claim": "Raised a seed round",
+        "quote": "Brightloom recently raised a seed round led by a Lisbon fund.",
+        "page": "/about"
+      }
+    ]
+  },
+  "tidewell": {
+    "tokens_in": 588,
+    "tokens_out": 170,
+    "facts": [
+      {
+        "category": "sells",
+        "claim": "Water testing kits for saltwater aquariums",
+        "quote": "Tidewell makes water testing kits for saltwater aquariums.",
+        "page": "/"
+      },
+      {
+        "category": "customers",
+        "claim": "Works with 46 aquariums and fish shops",
+        "quote": "Today we work with 46 aquariums and fish shops in Scandinavia",
+        "page": "/about"
+      }
+    ]
+  },
+  "harborline": {
+    "tokens_in": 402,
+    "tokens_out": 165,
+    "facts": [
+      {
+        "category": "sells",
+        "claim": "Freshly roasted coffee for offices",
+        "quote": "Harborline delivers freshly roasted coffee to offices in Hamburg and Bremen.",
+        "page": "/"
+      },
+      {
+        "category": "customers",
+        "claim": "Supplies 850 offices",
+        "quote": "We supply 850 offices with between 5 and 200 employees.",
+        "page": "/"
+      },
+      {
+        "category": "customers",
+        "claim": "Supplies more than 100 offices",
+        "quote": "We supply 85 offices with between 5 and 200 employees.",
+        "page": "/"
+      }
+    ]
+  },
+  "quillstone": {
+    "tokens_in": 431,
+    "tokens_out": 158,
+    "facts": [
+      {
+        "category": "sells",
+        "claim": "Notebooks and greeting cards for bookshops",
+        "quote": "Quillstone prints notebooks and greeting cards for independent bookshops.",
+        "page": "/"
+      },
+      {
+        "category": "notable",
+        "claim": "Ships outside the European Union",
+        "quote": "We ship outside the European Union.",
+        "page": "/"
+      }
+    ]
+  }
+}

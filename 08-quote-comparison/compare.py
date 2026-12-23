@@ -1,8 +1,8 @@
 """Compare supplier quotes that arrive as Excel, Word, PDF or e-mail.
 
 A language model proposes what each quote says and cites the line it read. Code then checks
-every citation against the document. What the document does not support is never shown as a
-fact: it becomes an open question for the supplier.
+every citation against the document. What the checks cannot confirm becomes an open question
+for the supplier instead of a fact.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from pypdf import PdfReader
 class Line(BaseModel):
     where: str  # for example "Quote, row 4" or "page 1, line 7"
     text: str
-    heading: str = ""  # the last line above that ends with a colon, such as "Not included:"
+    heading: str = ""  # the heading above it, such as "Not included:" or "Exclusions"
 
 
 def read_excel(path: Path) -> list[tuple[str, str]]:
@@ -55,7 +55,9 @@ def read_word(path: Path) -> list[tuple[str, str]]:
                 text = " | ".join(cell.text for cell in row.cells)
                 lines.append((f"block {number}, table row {row_number}", text))
         else:
-            lines.append((f"paragraph {number}", block.text))
+            style = block.style.name if block.style else ""
+            kind = "heading" if (style or "").startswith(("Heading", "Title")) else "paragraph"
+            lines.append((f"{kind} {number}", block.text))
     return lines
 
 
@@ -82,6 +84,19 @@ READERS: dict[str, Callable[[Path], list[tuple[str, str]]]] = {
 }
 
 
+# A line that is only a section title, also without a colon.
+SECTION = re.compile(
+    r"(the |our |your |what is |what's |price |package |tour )*"
+    r"(not included|not including|included|includes|inclusions?|does not include|excluded|excludes"
+    r"|exclusions?|extras?|optional( extras| services)?)( in the price)?"
+)
+
+
+def normalise(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text).replace("\u2019", "'")
+    return " ".join(text.casefold().split())
+
+
 def read_document(path: Path) -> list[Line]:
     reader = READERS.get(path.suffix.lower())
     if reader is None:
@@ -92,7 +107,7 @@ def read_document(path: Path) -> list[Line]:
         text = " ".join(raw.split())
         if not text:
             continue
-        if text.endswith(":"):
+        if where.startswith("heading") or text.endswith(":") or SECTION.fullmatch(normalise(text)):
             heading = text
         lines.append(Line(where=where, text=text, heading=heading))
     if not lines:
@@ -118,6 +133,11 @@ class Count(BaseModel):
     quote: str
 
 
+class Hotel(BaseModel):
+    name: str
+    quote: str
+
+
 class Item(BaseModel):
     item: str
     status: Literal["included", "not included"]
@@ -128,6 +148,7 @@ class Item(BaseModel):
 class Reply(BaseModel):
     supplier: str
     total: Total
+    hotel: Hotel
     nights: Count
     travellers: Count
     items: list[Item]
@@ -140,14 +161,20 @@ Model = Callable[[str, list[Line]], Any]
 
 # --- Checking a reply against the document ---------------------------------------------------
 
-NEGATIVE = re.compile(r"\b(not|no|without|excludes?|excluded|excluding|except|optional|on request|extra|only)\b")
-PER_PERSON = re.compile(r"\b(per person|per traveller|p\.?p\.?|each)(?!\w)")
+# Words that make "included" doubtful. If one is present, the line needs a person.
+NEGATIVE = re.compile(
+    r"\b(not|no|without|excl|exclud\w*|exclusions?|except|optional|on request|extras?|only|own"
+    r"|pay|paid|payable|additional\w*|supplements?|surcharges?|unless|instead)\b|n't\b"
+)
+PER_PERSON = re.compile(r"\b(per person|per traveller|per traveler|p\.?p\.?|each)(?!\w)")
+PER_OTHER = re.compile(r"(\bper |/ ?)(?!person\b|traveller\b|traveler\b)[a-z]+|\ba (night|day)\b")
 AMOUNT = re.compile(r"\d+(?:[.,' ]\d{3})*(?:[.,]\d{1,2})?(?!\d)")
-SYMBOLS = {"EUR": ("eur", "€"), "USD": ("usd", "$"), "GBP": ("gbp", "£")}
-
-
-def normalise(text: str) -> str:
-    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+CURRENCY = re.compile(
+    r"\b(?:eur|euros?|usd|gbp|aud|cad|nzd|chf|inr|aed|thb|sgd|myr|idr|vnd|lkr|jpy|cny|zar)\b"
+    r"|[a-z]*[€$£₹]"
+)
+TOTAL = ["total", "price"]
+SIGNS = {"EURO": "EUR", "EUROS": "EUR", "€": "EUR", "$": "USD", "US$": "USD", "£": "GBP", "₹": "INR"}
 
 
 def amounts(text: str) -> set[Decimal]:
@@ -174,7 +201,8 @@ def find_line(quote: str, lines: list[Line]) -> Line | None:
 
 
 def currencies(text: str) -> set[str]:
-    return {code for code, signs in SYMBOLS.items() if any(sign in text for sign in signs)}
+    found = {match.upper() for match in CURRENCY.findall(text)}
+    return {SIGNS.get(name, name) for name in found}
 
 
 def price_problem(price: Price, line: Line, lines: list[Line]) -> str | None:
@@ -185,9 +213,23 @@ def price_problem(price: Price, line: Line, lines: list[Line]) -> str | None:
     named = currencies(text) or currencies(normalise(" ".join(other.text for other in lines)))
     if named != {price.currency}:
         return "the currency is not clear from the document"
-    if price.per_person != bool(PER_PERSON.search(text)):
+    if PER_OTHER.search(text) or price.per_person != bool(PER_PERSON.search(text)):
         return "per person or per group is unclear"
     return None
+
+
+def total_problem(total: Total, line: Line | None, lines: list[Line], request: dict[str, Any]) -> str | None:
+    if line is None:
+        return "the cited line does not exist"
+    if not mentions(TOTAL, line.text):
+        return "the cited line is not a total"
+    services = [word for words in request["items"].values() for word in words]
+    if mentions([*services, "hotel", "accommodation", "flight", "flights"], line.text):
+        return "the cited line may cover one service only"
+    others = [other for other in lines if other is not line and mentions(TOTAL, other.text)]
+    if any(amounts(other.text) - amounts(line.text) for other in others):
+        return "the offer names more than one total or price"
+    return price_problem(total, line, lines)
 
 
 class Cell(BaseModel):
@@ -203,6 +245,7 @@ class Quote(BaseModel):
     total: Price | None = None
     total_eur: Decimal | None = None  # for the whole group, as offered
     comparable_eur: Decimal | None = None  # with the requested items that cost extra
+    hotel: str | None = None
     nights: int | None = None
     travellers: int | None = None
     items: dict[str, Cell] = {}
@@ -256,12 +299,7 @@ def check_reply(file: str, raw: Any, lines: list[Line], request: dict[str, Any])
     quote = Quote(file=file, supplier=reply.supplier if named else Path(file).stem)
 
     line = find_line(reply.total.quote, lines)
-    if line is None:
-        problem: str | None = "the cited line does not exist"
-    elif not mentions(["total", "price"], line.text):
-        problem = "the cited line is not a total"
-    else:
-        problem = price_problem(reply.total, line, lines)
+    problem = total_problem(reply.total, line, lines, request)
     if line is None or problem:
         quote.questions.append(f"What is the total price? ({problem})")
     else:
@@ -270,6 +308,13 @@ def check_reply(file: str, raw: Any, lines: list[Line], request: dict[str, Any])
         quote.evidence.append(("Total price", line.where, line.text))
         if quote.total_eur is None:
             quote.questions.append(f"Which exchange rate applies to {quote.total.currency}?")
+
+    line = find_line(reply.hotel.quote, lines)
+    if line and mentions([reply.hotel.name], line.text):
+        quote.hotel = reply.hotel.name
+        quote.evidence.append(("Hotel", line.where, line.text))
+    else:
+        quote.questions.append("Which hotel is offered?")
 
     for field in ("nights", "travellers"):
         count: Count = getattr(reply, field)
@@ -349,6 +394,7 @@ def write_workbook(quotes: list[Quote], request: dict[str, Any], path: Path) -> 
         ],
         ["Group price in EUR, as offered", *(q.total_eur or missing for q in quotes)],
         ["Group price in EUR for everything requested", *(q.comparable_eur or "open questions" for q in quotes)],
+        ["Hotel", *(q.hotel or missing for q in quotes)],
         [f"Nights (requested: {request['nights']})", *(q.nights or missing for q in quotes)],
         [f"Travellers (requested: {request['travellers']})", *(q.travellers or missing for q in quotes)],
     ]
@@ -360,7 +406,7 @@ def write_workbook(quotes: list[Quote], request: dict[str, Any], path: Path) -> 
         for cell in row:
             cell.number_format = "#,##0.00"
     for column, quote in enumerate(quotes, 2):
-        for number, name in enumerate(request["items"], 7):
+        for number, name in enumerate(request["items"], 8):
             if name in quote.items:
                 colour = COLOURS[quote.items[name].status]
                 sheet.cell(number, column).fill = PatternFill("solid", fgColor=colour)

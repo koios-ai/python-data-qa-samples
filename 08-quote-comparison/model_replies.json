@@ -2,6 +2,7 @@
   "atlantic-bridge.xlsx": {
     "supplier": "Atlantic Bridge Travel",
     "total": {"value": "1432", "currency": "EUR", "per_person": false, "quote": "Total for the group | 1432"},
+    "hotel": {"name": "Hotel Miradouro", "quote": "Hotel Miradouro, double room, breakfast included"},
     "nights": {"value": "4", "quote": "Lisbon and Sintra, 2 travellers, 4 nights"},
     "travellers": {"value": "2", "quote": "Lisbon and Sintra, 2 travellers, 4 nights"},
     "items": [
@@ -15,6 +16,7 @@
   "rio-azul.docx": {
     "supplier": "Rio Azul Tours",
     "total": {"value": "598", "currency": "EUR", "per_person": true, "quote": "Price: EUR 598 per person in a double room."},
+    "hotel": {"name": "Casa do Rio", "quote": "Your trip: Lisbon and Sintra, 2 travellers, 4 nights at Casa do Rio."},
     "nights": {"value": "4", "quote": "Your trip: Lisbon and Sintra, 2 travellers, 4 nights at Casa do Rio."},
     "travellers": {"value": "2", "quote": "Your trip: Lisbon and Sintra, 2 travellers, 4 nights at Casa do Rio."},
     "items": [
@@ -27,6 +29,7 @@
   "costa-verde.pdf": {
     "supplier": "Costa Verde Incoming",
     "total": {"value": "1298", "currency": "EUR", "per_person": false, "quote": "Total price for the group: EUR 1.298,00"},
+    "hotel": {"name": "Hotel Alameda", "quote": "3 nights at Hotel Alameda, double room"},
     "nights": {"value": "3", "quote": "3 nights at Hotel Alameda, double room"},
     "travellers": {"value": "2", "quote": "Offer: Lisbon and Sintra for 2 travellers"},
     "items": [
@@ -40,6 +43,7 @@
   "tejo-connect.eml": {
     "supplier": "Tejo Connect",
     "total": {"value": "1690", "currency": "USD", "per_person": false, "quote": "The total for both travellers is USD 1,690.00."},
+    "hotel": {"name": "Pensao Aurora", "quote": "We have reserved 4 nights at Pensao Aurora in a double room."},
     "nights": {"value": "4", "quote": "We have reserved 4 nights at Pensao Aurora in a double room."},
     "travellers": {"value": "2", "quote": "Here is our offer for 2 travellers."},
     "items": [

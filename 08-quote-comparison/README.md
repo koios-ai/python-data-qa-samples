@@ -11,8 +11,9 @@ model may read the quotes, but it must not invent a price or an included service
 - One Excel workbook with three sheets: the comparison, the questions to send back to each
   supplier, and the evidence (file, line and the supplier's own words for every entry).
 - The model only suggests what a quote says and cites the line. Code then checks the
-  citation, the amount, the currency, "per person" or group, and "included" or "not included".
-- What the document does not support is never shown as a fact. It becomes a question.
+  citation, the hotel name, the amount, the currency, "per person" or group, and "included"
+  or "not included".
+- What the checks cannot confirm becomes a question instead of a fact.
 - A price for everything requested appears only when a quote has no open question left.
   The workbook does not pick a supplier. That decision stays with you.
 
@@ -66,7 +67,7 @@ On macOS or Linux, use `python3` instead of `py`.
 ## How it was verified
 
 ```bash
-python -m pytest -q      # 29 passed
+python -m pytest -q      # 44 passed
 ruff check .
 ruff format --check .
 ```
@@ -80,7 +81,8 @@ ruff format --check .
 - Scanned PDFs and photos are reported as unreadable. They would need text recognition first.
 - WhatsApp is not connected. A message would have to arrive as text or as a file.
 - The checks compare words and numbers in English quotes. They do not understand meaning, so
-  the evidence sheet is there for a spot check before anything goes to a customer.
+  an unusual wording can still slip through. A person should compare the result with the
+  evidence sheet before anything goes to a customer.
 
 ## German summary
 

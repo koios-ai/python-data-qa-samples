@@ -76,6 +76,17 @@ def test_word_tables_are_read_in_place(tmp_path: Path) -> None:
     assert (last.text, last.heading) == ("City tax | EUR 32", "Not included:")
 
 
+def test_section_titles_without_a_colon_are_headings(tmp_path: Path) -> None:
+    doc = Document()
+    doc.add_paragraph("Exclusions")
+    doc.add_paragraph("City tax")
+    doc.add_heading("Services at your own cost", 2)
+    doc.add_paragraph("Breakfast")
+    doc.save(str(tmp_path / "q.docx"))
+    document = read_document(tmp_path / "q.docx")
+    assert [line.heading for line in document[1::2]] == ["Exclusions", "Services at your own cost"]
+
+
 def test_scan_and_unknown_type_are_reported_without_stopping_the_rest(tmp_path: Path) -> None:
     page = canvas.Canvas(str(tmp_path / "scan.pdf"))
     page.rect(10, 10, 100, 100)
@@ -131,6 +142,36 @@ def test_a_wrong_total_becomes_a_question(total: dict[str, Any], reason: str) ->
     assert reason in quote.questions[0]
 
 
+@pytest.mark.parametrize(
+    ("text", "reason"),
+    [
+        ("Total hotel price: EUR 600", "one service only"),
+        ("Price for airport transfers: EUR 600", "one service only"),
+        ("Total EUR 600 per adult", "per person or per group"),
+        ("Total EUR 600 per room", "per person or per group"),
+        ("Total EUR 600/night", "per person or per group"),
+        ("Total 600 AUD, Europe office", "currency is not clear"),
+        ("Total A$600", "currency is not clear"),
+        ("Total EUR 600 or USD 660", "currency is not clear"),
+    ],
+)
+def test_a_doubtful_total_becomes_a_question(text: str, reason: str) -> None:
+    total = compare.Total(value=Decimal(600), currency="EUR", per_person=False, quote=text)
+    document = lines(text)
+    assert reason in str(compare.total_problem(total, document[0], document, REQUEST))
+
+
+def test_two_totals_become_a_question() -> None:
+    document = lines("Total EUR 600", "Total with guide EUR 700")
+    total = compare.Total(value=Decimal(600), currency="EUR", per_person=False, quote="Total EUR 600")
+    assert "more than one" in str(compare.total_problem(total, document[0], document, REQUEST))
+
+
+def test_a_hotel_that_is_not_in_the_cited_line_becomes_a_question() -> None:
+    quote = checked(reply(hotel={"name": "Grand Hotel", "quote": "City tax | 32"}))
+    assert quote.hotel is None and quote.questions == ["Which hotel is offered?"]
+
+
 def test_a_wrong_number_of_nights_becomes_a_question() -> None:
     wrong = {"value": "5", "quote": "Lisbon and Sintra, 2 travellers, 4 nights"}
     quote = checked(reply(nights=wrong))
@@ -144,6 +185,10 @@ def test_a_wrong_number_of_nights_becomes_a_question() -> None:
         ("City tax", "Not included:", "included", "check"),
         ("City tax not included", "", "included", "check"),
         ("City tax", "Included:", "not included", "check"),
+        ("City tax", "Exclusions", "included", "check"),
+        ("City tax isn\u2019t included", "", "included", "check"),
+        ("City tax at own expense", "", "included", "check"),
+        ("City tax, payable locally", "", "included", "check"),
         ("City tax, paid at the hotel", "Not included:", "not included", "not included"),
     ],
 )
@@ -171,12 +216,15 @@ def test_an_item_the_model_missed_is_found_in_the_document() -> None:
 
 
 def test_extra_prices_are_added_for_the_whole_group() -> None:
-    document = lines("Rio", "Total EUR 1000 for 2 travellers, 4 nights", "Breakfast, transfers and city tour")
+    document = lines(
+        "Rio", "Total EUR 1000 for 2 travellers, 4 nights at Casa Rio", "Breakfast, transfers and city tour"
+    )
     document += lines("Sintra day trip, EUR 95 per person", "City tax EUR 10", heading="Not included:")
     count = {"quote": document[1].text}
     raw = {
         "supplier": "Rio",
         "total": {"value": "1000", "currency": "EUR", "per_person": False, **count},
+        "hotel": {"name": "Casa Rio", "quote": document[1].text},
         "nights": {"value": 4, **count},
         "travellers": {"value": 2, **count},
         "items": [

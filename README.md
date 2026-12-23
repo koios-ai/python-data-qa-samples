@@ -1,4 +1,4 @@
-# Python fixes, Excel/CSV cleanup and website QA: six runnable samples
+# Python fixes, Excel/CSV cleanup and website QA: seven runnable samples
 
 [![tests](https://github.com/koios-ai/python-data-qa-samples/actions/workflows/tests.yml/badge.svg)](https://github.com/koios-ai/python-data-qa-samples/actions/workflows/tests.yml)
 
@@ -15,6 +15,7 @@ on every push on Windows and Linux.
 | [04 · German Excel CSV import fix](04-python-fix-excel-csv-import/) | Python fix | Script under-reported a German Excel file by EUR 3,177.25 without warning. Fixed for BOM, cp1252, semicolons and decimal commas. |
 | [05 · Merge and reconcile three exports](05-excel-merge-reconcile/) | Excel/CSV cleanup | Orders, payments and CRM merged into one workbook: 200 orders and 210 payment rows reconciled by fixed rules, 9 exceptions listed. |
 | [06 · Daily API-to-Excel sync](06-api-to-spreadsheet-sync/) | Python automation | Pulls new tickets from a REST API into Excel every morning: 120 on day 1, then 8 new and 3 changed, with 0 duplicate rows. |
+| [07 · Verified website briefs](07-verified-website-briefs/) | Python automation | Reads company websites and keeps only facts backed by a real sentence: 10 kept, 6 unsupported ones dropped, 1 broken site skipped. |
 
 ## How I work
 

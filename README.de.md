@@ -1,6 +1,6 @@
 # Beispielprojekte: Python, Excel/CSV und Web-QA
 
-Sieben kleine, vollständige Beispielprojekte: Python-Fehler beheben,
+Acht kleine, vollständige Beispielprojekte: Python-Fehler beheben,
 Excel- und CSV-Daten bereinigen und zusammenführen, Websites testen und
 einfache Automatisierungen. Jedes Projekt enthält die Aufgabe, den Code,
 das echte Ergebnis und Tests, die bei jedem Push unter Windows und Linux

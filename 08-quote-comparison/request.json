@@ -1,0 +1,14 @@
+{
+  "trip": "Lisbon and Sintra, 12 to 16 May 2027",
+  "travellers": 2,
+  "nights": 4,
+  "currency": "EUR",
+  "example_rates_to_eur": {"USD": "0.90"},
+  "items": {
+    "Breakfast": ["breakfast"],
+    "Airport transfers": ["transfer", "transfers"],
+    "Lisbon city tour": ["city tour", "walking tour"],
+    "Sintra day trip": ["sintra day trip", "day trip to sintra"],
+    "City tax": ["city tax", "tourist tax"]
+  }
+}

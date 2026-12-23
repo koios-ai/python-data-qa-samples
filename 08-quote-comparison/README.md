@@ -67,7 +67,7 @@ On macOS or Linux, use `python3` instead of `py`.
 ## How it was verified
 
 ```bash
-python -m pytest -q      # 44 passed
+python -m pytest -q      # 45 passed
 ruff check .
 ruff format --check .
 ```
@@ -81,7 +81,8 @@ ruff format --check .
 - Scanned PDFs and photos are reported as unreadable. They would need text recognition first.
 - WhatsApp is not connected. A message would have to arrive as text or as a file.
 - The checks compare words and numbers in English quotes. They do not understand meaning, so
-  an unusual wording can still slip through. A person should compare the result with the
+  an unusual wording can still slip through, and so can an extra charge written next to a
+  service, such as "Breakfast EUR 15". A person should compare the result with the
   evidence sheet before anything goes to a customer.
 
 ## German summary

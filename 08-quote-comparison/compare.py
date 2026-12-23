@@ -86,8 +86,8 @@ READERS: dict[str, Callable[[Path], list[tuple[str, str]]]] = {
 
 # A line that is only a section title, also without a colon.
 SECTION = re.compile(
-    r"(the |our |your |what is |what's |price |package |tour )*"
-    r"(not included|not including|included|includes|inclusions?|does not include|excluded|excludes"
+    r"(the |our |your |what is |what's |prices? |rates? |costs? |package |tour )*"
+    r"(not included|not including|included|includes|inclusions?|(do|does) not include|excluded|excludes"
     r"|exclusions?|extras?|optional( extras| services)?)( in the price)?"
 )
 
@@ -163,7 +163,7 @@ Model = Callable[[str, list[Line]], Any]
 
 # Words that make "included" doubtful. If one is present, the line needs a person.
 NEGATIVE = re.compile(
-    r"\b(not|no|without|excl|exclud\w*|exclusions?|except|optional|on request|extras?|only|own"
+    r"\b(not|no|cannot|without|excl|exclud\w*|exclusions?|except|optional|on request|extras?|only|own"
     r"|pay|paid|payable|additional\w*|supplements?|surcharges?|unless|instead)\b|n't\b"
 )
 PER_PERSON = re.compile(r"\b(per person|per traveller|per traveler|p\.?p\.?|each)(?!\w)")

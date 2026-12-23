@@ -78,13 +78,13 @@ def test_word_tables_are_read_in_place(tmp_path: Path) -> None:
 
 def test_section_titles_without_a_colon_are_headings(tmp_path: Path) -> None:
     doc = Document()
-    doc.add_paragraph("Exclusions")
+    doc.add_paragraph("Rates do not include")
     doc.add_paragraph("City tax")
     doc.add_heading("Services at your own cost", 2)
     doc.add_paragraph("Breakfast")
     doc.save(str(tmp_path / "q.docx"))
     document = read_document(tmp_path / "q.docx")
-    assert [line.heading for line in document[1::2]] == ["Exclusions", "Services at your own cost"]
+    assert [line.heading for line in document[1::2]] == ["Rates do not include", "Services at your own cost"]
 
 
 def test_scan_and_unknown_type_are_reported_without_stopping_the_rest(tmp_path: Path) -> None:
@@ -186,6 +186,7 @@ def test_a_wrong_number_of_nights_becomes_a_question() -> None:
         ("City tax not included", "", "included", "check"),
         ("City tax", "Included:", "not included", "check"),
         ("City tax", "Exclusions", "included", "check"),
+        ("City tax cannot be included", "", "included", "check"),
         ("City tax isn\u2019t included", "", "included", "check"),
         ("City tax at own expense", "", "included", "check"),
         ("City tax, payable locally", "", "included", "check"),

@@ -174,6 +174,8 @@ CURRENCY = re.compile(
     r"|[a-z]*[€$£₹]"
 )
 TOTAL = ["total", "price"]
+# Words that make a price with a service in it a price for the whole trip.
+PACKAGE = re.compile(r"\b(totals?|incl\w*|with|packages?|groups?)\b")
 SIGNS = {"EURO": "EUR", "EUROS": "EUR", "€": "EUR", "$": "USD", "US$": "USD", "£": "GBP", "₹": "INR"}
 
 
@@ -206,15 +208,17 @@ def currencies(text: str) -> set[str]:
 
 
 def prices(text: str) -> set[Decimal]:
-    """The numbers in a line that are money: next to a currency, or alone in a table cell."""
+    """The numbers in a line that are money: next to a currency, or else alone in a table cell."""
     text = normalise(text)
-    if currencies(text):
+    named = currencies(text)
+    if named:
         money = rf"(?:{CURRENCY.pattern})"
         after = re.findall(rf"{money} ?({AMOUNT.pattern})", text)
         before = re.findall(rf"(?<![\d.,])({AMOUNT.pattern}) ?{money}", text)
-        return amounts(" | ".join([*after, *before]))
+        if after or before:
+            return amounts(" | ".join([*after, *before]))
     cells = [cell for cell in text.split(" | ") if AMOUNT.fullmatch(cell)]
-    return amounts(" | ".join(cells) if cells else text)
+    return amounts(" | ".join(cells) if cells or named else text)
 
 
 def price_problem(price: Price, line: Line, lines: list[Line]) -> str | None:
@@ -238,11 +242,16 @@ def total_problem(total: Total, line: Line | None, lines: list[Line], request: d
         return "the cited line does not exist"
     if not mentions(TOTAL, line.text):
         return "the cited line is not a total"
-    services = [word for words in request["items"].values() for word in words]
-    services += ["hotel", "accommodation", "flight", "flights"]
-    if mentions(services, line.text):
+    services = [*request["items"].values(), ["hotel", "accommodation"], ["flight", "flights"]]
+    if any(mentions(words, line.text) for words in services):
         return "the cited line may cover one service only"
-    others = [other for other in lines if mentions(TOTAL, other.text) and not mentions(services, other.text)]
+    # "City tax price: 32" is no second total, but "Total including breakfast: 1200" is one.
+    others = [
+        other
+        for other in lines
+        if mentions(TOTAL, other.text)
+        and (PACKAGE.search(normalise(other.text)) or sum(mentions(words, other.text) for words in services) != 1)
+    ]
     if any(prices(other.text) - prices(line.text) for other in others):
         return "the offer names more than one total or price"
     return price_problem(total, line, lines)

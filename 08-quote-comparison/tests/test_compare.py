@@ -169,6 +169,9 @@ def test_a_doubtful_total_becomes_a_question(text: str, reason: str) -> None:
         ("Total for 2 travellers | 1432", {"1432"}),
         ("Total EUR 1 432 for 4 nights", {"1432"}),
         ("Total EUR 600 or EUR 700", {"600", "700"}),
+        ("Total for the group | EUR | 1432", {"1432"}),
+        ("Total for the group | 1432 | EUR", {"1432"}),
+        ("Total in EUR for 2 travellers", set()),
     ],
 )
 def test_only_money_counts_as_a_price(text: str, expected: set[str]) -> None:
@@ -211,8 +214,16 @@ def test_the_offered_total_uses_the_offered_number_of_travellers() -> None:
     assert check_reply(file, raw, document, REQUEST).total_eur is None
 
 
-def test_two_totals_become_a_question() -> None:
-    document = lines("Total EUR 600", "Total with guide EUR 700")
+@pytest.mark.parametrize(
+    "second",
+    [
+        "Total with guide EUR 700",
+        "Total price including breakfast EUR 700",
+        "Price for hotel, breakfast and transfers EUR 700",
+    ],
+)
+def test_two_totals_become_a_question(second: str) -> None:
+    document = lines("Total EUR 600", second)
     total = compare.Total(value=Decimal(600), currency="EUR", per_person=False, quote="Total EUR 600")
     assert "more than one" in str(compare.total_problem(total, document[0], document, REQUEST))
 

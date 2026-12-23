@@ -6,6 +6,7 @@ import pytest
 from briefs import (
     DroppedFact,
     Fact,
+    ModelBusyError,
     ModelReply,
     Page,
     ProposedFact,
@@ -34,8 +35,20 @@ def test_page_text_drops_menus_banners_footers_and_scripts():
     assert page_text(html) == "Acme\nBlue steel shelves."
 
 
-def test_nested_blocks_are_read_once():
-    assert page_text("<ul><li><p>One line</p></li><li>Two</li></ul>") == "One line\nTwo"
+@pytest.mark.parametrize(
+    ("html", "text"),
+    [
+        ("<ul><li><p>One line</p></li><li>Two</li></ul>", "One line\nTwo"),
+        ("<ul><li>Outer<ul><li>Inner</li></ul></li></ul>", "Outer\nInner"),
+        ("<div>Plain <b>div</b>\n text</div><div>More</div>", "Plain div text\nMore"),
+        ("<form><p>Page in a form</p><input value='x'></form>", "Page in a form"),
+        ("<div class='no-cookie-consent'><p>Real text</p></div>", "Real text"),
+        ("<div id='onetrust-banner-sdk'>Cookies!</div><p>Real text</p>", "Real text"),
+        ("<header><ul><li>Menu</li></ul><h1>Hero</h1></header><p>Text</p>", "Hero\nText"),
+    ],
+)
+def test_real_world_markup(html, text):
+    assert page_text(html) == text
 
 
 def test_needs_browser_looks_at_readable_text_not_html_size():
@@ -43,6 +56,7 @@ def test_needs_browser_looks_at_readable_text_not_html_size():
     banner = "<div class='cookie-consent'><p>" + "We value your privacy. " * 40 + "</p></div>"
     assert needs_browser(app)
     assert needs_browser(app + banner)
+    assert needs_browser("<div>" + "Please enable JavaScript to use this site. " * 8 + "</div>")
     assert not needs_browser(LONG)
 
 
@@ -72,11 +86,48 @@ def test_unsupported_quotes_find_nothing(quote):
     assert find_support(quote, TEXT) is None
 
 
+@pytest.mark.parametrize(
+    ("quote", "page"),
+    [
+        ("ship outside the European Union", "We don't ship outside the European Union."),
+        ("ship outside the European Union", "We don’t ship outside the European Union."),
+        ("We ship outside the EU", "We rarely ship outside the EU."),
+        ("We ship to every country", "We ship to every country except France."),
+        ("We offer engraving on all mugs", "We stopped offering engraving on all mugs."),
+        ("Nike acquired our company in Berlin", "Our company in Berlin acquired Nike."),
+        ("We sell to hotels but not to restaurants", "We sell to restaurants but not to hotels."),
+        ("We run ten stores in Ghent", "We run two stores in Ghent."),
+        ("Revenue reached $5 million in May", "Revenue reached $5 billion in May."),
+        ("We work with 50% of shops in Ghent", "We work with 50 shops in Ghent."),
+        ("We make men's running shoes", "We make women's running shoes."),
+    ],
+)
+def test_sentences_that_look_similar_but_say_something_else(quote, page):
+    assert find_support(quote, page) is None
+
+
+@pytest.mark.parametrize(
+    ("quote", "page"),
+    [
+        (
+            "We sell mugs. We ship them to 40 countries.",
+            "We sell mugs. We ship them to 40 countries.",
+        ),
+        ("Used by 10k shops across Europe", "Used by 10,000 shops across Europe."),
+        ("Mugs can't be returned after use", "Mugs cannot be returned after use."),
+        ("Our shop is on St. Mary Street", "Our shop is on St. Mary Street in Cardiff."),
+        ("We now run 3 stores in Ghent", "We now run three stores in Ghent."),
+    ],
+)
+def test_true_quotes_survive_small_differences(quote, page):
+    assert find_support(quote, page)[0] == page
+
+
 def proposed(claim, quote, page="/"):
     return ProposedFact(category="sells", claim=claim, quote=quote, page=page)
 
 
-PAGES = {"/": Page(path="/", url="https://example.com/", text=TEXT, rendered=False)}
+PAGES = [Page(path="/", url="https://example.com/", text=TEXT, rendered=False)]
 
 
 def test_kept_fact_carries_the_sentence_and_url():
@@ -92,6 +143,18 @@ def test_claim_with_a_number_missing_from_its_sentence_is_dropped():
     assert "number" in fact.reason
 
 
+@pytest.mark.parametrize(
+    "claim", ["Market leader in luxury furniture", "Does not supply 85 offices"]
+)
+def test_claim_must_match_its_own_sentence(claim):
+    assert isinstance(check_fact(proposed(claim, "We supply 85 offices"), PAGES), DroppedFact)
+
+
+def test_page_can_be_cited_by_its_full_url():
+    fact = proposed("Supplies 85 offices", "We supply 85 offices", "https://example.com/")
+    assert isinstance(check_fact(fact, PAGES), Fact)
+
+
 def test_page_that_was_not_read_is_dropped():
     fact = check_fact(proposed("x", "We supply 85 offices", "/press"), PAGES)
     assert isinstance(fact, DroppedFact)
@@ -100,8 +163,8 @@ def test_page_that_was_not_read_is_dropped():
 class OneFact:
     async def extract(self, company, pages):
         quote = "Acme makes blue steel shelves for small workshops in Ghent."
-        fact = ProposedFact(category="sells", claim="Shelves", quote=quote, page="/")
-        return ModelReply(facts=[fact], tokens_in=1000, tokens_out=100)
+        fact = ProposedFact(category="sells", claim="Steel shelves", quote=quote, page="/")
+        return ModelReply(facts=[fact.model_dump()], tokens_in=1000, tokens_out=100)
 
 
 def run(handler, companies, model=None, **options):
@@ -125,11 +188,14 @@ def test_busy_site_is_retried_with_growing_waits():
     calls = []
 
     def handler(request):
-        calls.append(request.url.path)
+        if request.url.path != "/":
+            return httpx.Response(404)
+        calls.append(request.headers["user-agent"])
         return httpx.Response(503 if len(calls) < 3 else 200, text=LONG)
 
-    [brief], waits = run(handler, {"acme": "https://a.test"}, paths=("/",))
+    [brief], waits = run(handler, {"acme": "https://a.test"})
     assert brief.status == "ok" and brief.retries == 2 and waits == [1.0, 2.0]
+    assert set(calls) == {"verified-briefs-demo"}
 
 
 def test_forbidden_site_is_not_retried():
@@ -145,15 +211,68 @@ def test_one_dead_site_does_not_stop_the_others():
 
     briefs, _ = run(handler, {"dead": "https://dead.test", "acme": "https://a.test"})
     assert [b.status for b in briefs] == ["skipped", "ok"]
-    assert "ConnectError" in briefs[0].error
+    assert "ConnectError" in briefs[0].failed_pages["/"]
 
 
-def test_missing_about_page_is_fine():
+@pytest.mark.parametrize("status", [403, 404, 410, 500])
+def test_a_bad_about_page_does_not_lose_the_homepage(status):
     def handler(request):
-        return httpx.Response(404 if request.url.path == "/about" else 200, text=LONG)
+        return httpx.Response(200 if request.url.path == "/" else status, text=LONG)
 
     [brief], _ = run(handler, {"acme": "https://a.test"})
     assert brief.status == "ok" and len(brief.facts) == 1
+    assert ("/about" in brief.failed_pages) == (status != 404)
+
+
+def test_second_about_address_is_tried():
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.path)
+        return httpx.Response(404 if request.url.path == "/about" else 200, text=LONG)
+
+    run(handler, {"acme": "https://a.test"})
+    assert seen[-2:] == ["/about", "/about-us"]
+
+
+def test_redirects_are_followed_and_the_final_address_is_shown():
+    def handler(request):
+        if request.url.host == "a.test":
+            return httpx.Response(
+                301, headers={"location": f"https://www.a.test{request.url.path}"}
+            )
+        return httpx.Response(200, text=LONG)
+
+    [brief], _ = run(handler, {"acme": "a.test"})  # a bare domain works too
+    assert str(brief.facts[0].url) == "https://www.a.test/"
+
+
+def test_robots_txt_is_respected():
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nDisallow: /")
+        raise AssertionError("page must not be requested")
+
+    [brief], _ = run(handler, {"acme": "https://a.test"})
+    assert brief.status == "skipped" and "robots.txt" in brief.failed_pages["/"]
+
+
+def test_busy_model_is_retried_and_malformed_facts_are_dropped():
+    class Flaky(OneFact):
+        calls = 0
+
+        async def extract(self, company, pages):
+            self.calls += 1
+            if self.calls == 1:
+                raise ModelBusyError("rate limit")
+            reply = await super().extract(company, pages)
+            reply.facts.append({"claim": "no quote"})
+            return reply
+
+    ok = httpx.Response
+    [brief], waits = run(lambda r: ok(200, text=LONG), {"a": "https://a.test"}, model=Flaky())
+    assert waits == [1.0] and len(brief.facts) == 1 and brief.tokens_in == 1000
+    assert [d.reason for d in brief.dropped] == ["malformed fact"]
 
 
 def test_empty_site_is_rendered_in_the_browser():

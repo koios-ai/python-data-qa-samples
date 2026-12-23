@@ -11,15 +11,19 @@ import asyncio
 import re
 import unicodedata
 from collections.abc import Awaitable, Callable
-from difflib import SequenceMatcher
-from typing import Literal, Protocol, TypeVar
+from typing import Any, Literal, Protocol, TypeVar
+from urllib.parse import urlsplit
+from urllib.robotparser import RobotFileParser
 
 import httpx
 from bs4 import BeautifulSoup
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, HttpUrl, ValidationError
 
+USER_AGENT = "verified-briefs-demo"
 MIN_TEXT_CHARS = 200
-MATCH_THRESHOLD = 0.72
+QUOTE_MATCH = 0.85  # share of the quote's content words that the sentence must contain
+ORDER_MATCH = 0.8  # share of those words that must also come in the same order
+CLAIM_MATCH = 0.5  # share of the claim's content words that the sentence must contain
 RETRY_STATUS = {429, 500, 502, 503, 504}
 
 Category = Literal["sells", "customers", "notable"]
@@ -63,6 +67,7 @@ class Brief(BaseModel):
     facts: list[Fact] = []
     dropped: list[DroppedFact] = []
     rendered_pages: list[str] = []
+    failed_pages: dict[str, str] = {}
     retries: int = 0
     tokens_in: int = 0
     tokens_out: int = 0
@@ -71,9 +76,15 @@ class Brief(BaseModel):
 
 
 class ModelReply(BaseModel):
-    facts: list[ProposedFact]
+    """Raw facts and token counts. A malformed fact is dropped later, not the whole reply."""
+
+    facts: list[Any]
     tokens_in: int
     tokens_out: int
+
+
+class ModelBusyError(Exception):
+    """An adapter raises this for rate limits and outages, so the call is retried."""
 
 
 class Model(Protocol):
@@ -84,30 +95,46 @@ class Model(Protocol):
 
 # --- Page text -----------------------------------------------------------------------
 
-NOISE_TAGS = ["script", "style", "noscript", "template", "svg", "nav", "footer", "aside", "form"]
-NOISE_NAME = re.compile(r"cookie|consent|gdpr|navbar|breadcrumb|newsletter|site-?footer", re.I)
-BLOCK_TAGS = ["h1", "h2", "h3", "h4", "p", "li", "td", "blockquote", "figcaption", "dd", "dt"]
+NOISE_TAGS = ["script", "style", "noscript", "template", "svg", "nav", "footer", "aside"]
+NOISE_TAGS += ["button", "select", "option", "input", "textarea"]
+NOISE_ROLES = ["navigation", "contentinfo", "dialog", "alertdialog"]
+NOISE_NAME = re.compile(
+    r"cookie|consent|gdpr|onetrust|didomi|usercentrics|navbar|breadcrumb|newsletter|site-?footer",
+    re.I,
+)
+BLOCK_TAGS = ["address", "article", "blockquote", "br", "dd", "div", "dl", "dt", "figcaption"]
+BLOCK_TAGS += ["h1", "h2", "h3", "h4", "h5", "h6", "header", "li", "main", "ol", "p", "section"]
+BLOCK_TAGS += ["table", "td", "th", "tr", "ul"]
+JAVASCRIPT_NOTICE = re.compile(r"(enable|requires?|turn on|activate) javascript", re.I)
 
 
 def page_text(html: str) -> str:
     """Readable text of a page, one block per line, without menus, banners and footers."""
     soup = BeautifulSoup(html, "html.parser")
-    for tag in soup(NOISE_TAGS):
+    for tag in soup(NOISE_TAGS) + soup.select("header ul, header ol"):
         tag.decompose()
-    for tag in soup.find_all(attrs={"role": ["navigation", "contentinfo", "dialog"]}):
+    for tag in soup.find_all(attrs={"role": NOISE_ROLES}):
         tag.decompose()
+    total = len(soup.get_text())
     for tag in soup.find_all(True):
         if tag.decomposed or tag.name in ("html", "body", "main"):
             continue
         names = " ".join([tag.get("id") or "", *(tag.get("class") or [])])
+        # A page wrapper can carry such a name too, so a hit must be a small part of the page
+        # or start with the words of a banner.
         if NOISE_NAME.search(names):
-            tag.decompose()
-    blocks = [
-        " ".join(tag.get_text(" ", strip=True).split())
-        for tag in soup.find_all(BLOCK_TAGS)
-        if not tag.find(BLOCK_TAGS)
-    ]
-    return "\n".join(block for block in blocks if block)
+            text = tag.get_text(" ", strip=True)
+            if len(text) < total / 2 or re.search(r"cookie|privacy", text[:200], re.I):
+                tag.decompose()
+    for tag in soup.find_all(BLOCK_TAGS):
+        tag.insert_before("\n")
+        tag.insert_after("\n")
+    body = soup.body or soup
+    # Source line breaks inside a paragraph are only spaces; the added ones separate blocks.
+    text = "".join(
+        node if node == "\n" else re.sub(r"\s+", " ", node) for node in body.find_all(string=True)
+    )
+    return "\n".join(line for line in (" ".join(raw.split()) for raw in text.split("\n")) if line)
 
 
 def needs_browser(html: str) -> bool:
@@ -116,14 +143,26 @@ def needs_browser(html: str) -> bool:
     The decision uses the cleaned text, not the size of the HTML: a JavaScript app ships
     a lot of code and an empty body, and a cookie banner alone must not count as content.
     """
-    return len(page_text(html)) < MIN_TEXT_CHARS
+    text = page_text(html)
+    return len(text) < MIN_TEXT_CHARS or (
+        len(text) < 4 * MIN_TEXT_CHARS and bool(JAVASCRIPT_NOTICE.search(text))
+    )
 
 
 # --- Checking a fact against the page --------------------------------------------------
 
-NEGATIONS = {"no", "not", "never", "without", "none", "cannot"}
-STOPWORDS = {"a", "an", "and", "are", "at", "by", "for", "from", "in", "is", "it", "its", "of"}
-STOPWORDS |= {"on", "or", "our", "the", "their", "they", "to", "we", "with", "you", "your"}
+NEGATIONS = {"no", "not", "never", "without", "none", "cannot", "nor", "neither"}
+# Words that turn or limit a statement. A quote may neither lose nor gain one of them.
+LIMITS = {"except", "excluding", "rarely", "hardly", "seldom", "unless", "until", "former"}
+LIMITS |= {"formerly", "stopped", "discontinued", "planned", "soon", "previously"}
+STOPWORDS = {"a", "an", "and", "are", "as", "at", "be", "but", "by", "can", "company", "for"}
+STOPWORDS |= {"from", "has", "have", "in", "is", "it", "its", "of", "on", "or", "our", "the"}
+STOPWORDS |= {"their", "they", "this", "to", "us", "we", "who", "with", "you", "your"}
+NUMBER_WORDS = "one two three four five six seven eight nine ten eleven twelve".split()
+SCALES = {"k": 10**3, "thousand": 10**3, "m": 10**6, "million": 10**6}
+SCALES |= {"bn": 10**9, "billion": 10**9}
+NUMBER = re.compile(r"(\d+(?:[.,]\d+)*)\s*(%|percent\b|(?:k|thousand|m|million|bn|billion)\b)?")
+ABBREVIATION = re.compile(r"\b(?:St|Dr|Mr|Mrs|Ms|Inc|Ltd|Co|Corp|No|vs|approx|[A-Z])\.$")
 
 
 def normalise(text: str) -> str:
@@ -131,63 +170,116 @@ def normalise(text: str) -> str:
     return " ".join(text.casefold().split()).strip(" .\"'")
 
 
-def sentences(text: str) -> list[str]:
-    return [
-        part.strip()
-        for line in text.splitlines()
-        for part in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"“])", line)
-        if part.strip()
-    ]
+def sentences(line: str) -> list[str]:
+    parts: list[str] = []
+    for part in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"“])", line):
+        if parts and ABBREVIATION.search(parts[-1]):
+            parts[-1] += " " + part
+        elif part.strip():
+            parts.append(part.strip())
+    return parts
 
 
 def numbers(text: str) -> set[str]:
-    return {n.replace(",", "") for n in re.findall(r"\d+(?:[.,]\d+)*", text)}
+    """Every number with its scale and percent sign: 5 million and 5 billion are different."""
+    text = normalise(text)
+    found = {str(n) for n, word in enumerate(NUMBER_WORDS, 1) if re.search(rf"\b{word}\b", text)}
+    for digits, unit in NUMBER.findall(text):
+        plain = re.sub(r",(?=\d{3}(?!\d))", "", digits).replace(",", ".")
+        if plain.count(".") > 1:  # a date or version number, compared as written
+            found.add(plain)
+        elif unit in ("%", "percent"):
+            found.add(f"{float(plain):.12g}%")
+        else:
+            found.add(f"{float(plain) * SCALES.get(unit, 1):.12g}")
+    return found
+
+
+def stem(word: str) -> str:
+    word = word.removesuffix("'s")
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    for ending in ("ing", "ed", "es", "s", "e"):
+        if word.endswith(ending) and len(word) - len(ending) >= 3:
+            return word[: -len(ending)]
+    return word
 
 
 def words(text: str) -> list[str]:
-    return re.findall(r"[^\W\d_]+(?:n't)?", normalise(text))
+    """Words without numbers, which numbers() compares separately."""
+    plain = NUMBER.sub(" ", normalise(text))
+    return [w for w in re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)?", plain) if w not in NUMBER_WORDS]
 
 
-def negated(text: str) -> bool:
-    return any(word in NEGATIONS or word.endswith("n't") for word in words(text))
+def content(text: str) -> list[str]:
+    """Content words as stems, with every kind of negation written the same way."""
+    result = []
+    for word in words(text):
+        if word in NEGATIONS or word.endswith("n't"):
+            result.append("not")
+        elif word not in STOPWORDS:
+            result.append(stem(word))
+    return result
 
 
-def similarity(quote: str, sentence: str) -> float:
-    """Share of the quote's content words found in the sentence, small endings ignored."""
-    wanted = [w for w in words(quote) if w not in STOPWORDS]
-    present = [w for w in words(sentence) if w not in STOPWORDS]
-    if not wanted:
-        return 0.0
-    hits = sum(any(SequenceMatcher(None, w, p).ratio() >= 0.8 for p in present) for w in wanted)
-    return hits / len(wanted)
+def limits(text: str) -> set[str]:
+    return {w for w in words(text) if w in LIMITS} | ({"not"} & set(content(text)))
+
+
+def overlap(part: str, sentence: str) -> float:
+    wanted, present = content(part), set(content(sentence))
+    return sum(word in present for word in wanted) / len(wanted) if wanted else 0.0
+
+
+def in_order(quote: str, sentence: str) -> bool:
+    """Who does what must not change: "Nike bought us" is not "We bought Nike"."""
+    present = content(sentence)
+    wanted = [word for word in content(quote) if word in present]
+    row = [0] * (len(present) + 1)
+    for word in wanted:
+        previous = row[:]
+        for i, other in enumerate(present, 1):
+            row[i] = previous[i - 1] + 1 if word == other else max(previous[i], row[i - 1])
+    return row[-1] >= ORDER_MATCH * len(wanted)
 
 
 def find_support(quote: str, text: str) -> tuple[str, Match] | None:
     """The page's own sentence behind a quote, or None.
 
-    A paraphrase is replaced by the closest real sentence, but only if that sentence has
-    every number in the quote. Quote and sentence must always agree on negation, so
-    "ship outside the EU" is not accepted from "We do not ship outside the EU".
+    An exact quote may span up to three neighbouring sentences. A paraphrase is replaced by
+    the closest real sentence, but only if that sentence has the quote's numbers and most of
+    its words in the same order. In both cases negations and limits must be the same, so
+    "ship outside the EU" is not accepted from "We don't ship outside the EU".
     """
+    lines = [sentences(line) for line in text.splitlines()]
+    singles = [sentence for line in lines for sentence in line]
     wanted = normalise(quote)
-    candidates = sentences(text)
     if len(wanted) >= 12:
-        for sentence in candidates:
-            if wanted in normalise(sentence) and negated(quote) == negated(sentence):
-                return sentence, "exact"
-    best = max(candidates, key=lambda s: similarity(quote, s), default=None)
-    if best is None or similarity(quote, best) < MATCH_THRESHOLD:
-        return None
-    if not numbers(quote) <= numbers(best) or negated(quote) != negated(best):
+        for size in (1, 2, 3):
+            for line in lines:
+                for start in range(len(line) - size + 1):
+                    passage = " ".join(line[start : start + size])
+                    if re.search(
+                        rf"(?<!\w){re.escape(wanted)}(?!\w)", normalise(passage)
+                    ) and limits(quote) == limits(passage):
+                        return passage, "exact"
+    best = max(singles, key=lambda s: overlap(quote, s), default=None)
+    if (
+        best is None
+        or overlap(quote, best) < QUOTE_MATCH
+        or not numbers(quote) <= numbers(best)
+        or limits(quote) != limits(best)
+        or not in_order(quote, best)
+    ):
         return None
     return best, "repaired"
 
 
-def check_fact(proposed: ProposedFact, pages: dict[str, Page]) -> Fact | DroppedFact:
+def check_fact(proposed: ProposedFact, pages: list[Page]) -> Fact | DroppedFact:
     def drop(reason: str) -> DroppedFact:
         return DroppedFact(claim=proposed.claim, quote=proposed.quote, reason=reason)
 
-    page = pages.get(proposed.page)
+    page = next((p for p in pages if proposed.page in (p.path, str(p.url))), None)
     if page is None:
         return drop("the cited page was not read")
     support = find_support(proposed.quote, page.text)
@@ -196,6 +288,10 @@ def check_fact(proposed: ProposedFact, pages: dict[str, Page]) -> Fact | Dropped
     sentence, match = support
     if not numbers(proposed.claim) <= numbers(sentence):
         return drop("the claim has a number that its sentence does not have")
+    if limits(proposed.claim) != limits(sentence):
+        return drop("claim and sentence differ on a negation or limit")
+    if overlap(proposed.claim, sentence) < CLAIM_MATCH:
+        return drop("the claim says something its sentence does not")
     return Fact(
         category=proposed.category,
         claim=proposed.claim,
@@ -217,7 +313,7 @@ class Runner:
         model: Model,
         render: Render,
         *,
-        paths: tuple[str, ...] = ("/", "/about"),
+        about_paths: tuple[str, ...] = ("/about", "/about-us"),
         workers: int = 4,
         attempts: int = 3,
         backoff: float = 1.0,
@@ -226,7 +322,8 @@ class Runner:
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self.client, self.model, self.render = client, model, render
-        self.paths, self.attempts, self.backoff, self.sleep = paths, attempts, backoff, sleep
+        self.about_paths, self.sleep = about_paths, sleep
+        self.attempts, self.backoff = attempts, backoff
         self.price_in, self.price_out = usd_per_million_in, usd_per_million_out
         self.slots = asyncio.Semaphore(workers)
 
@@ -234,7 +331,7 @@ class Runner:
         for attempt in range(1, self.attempts + 1):
             try:
                 return await call()
-            except (httpx.TransportError, httpx.HTTPStatusError) as error:
+            except (httpx.TransportError, httpx.HTTPStatusError, ModelBusyError) as error:
                 status = getattr(getattr(error, "response", None), "status_code", None)
                 if attempt == self.attempts or (status and status not in RETRY_STATUS):
                     raise
@@ -242,45 +339,84 @@ class Runner:
                 await self.sleep(self.backoff * 2 ** (attempt - 1))
         raise AssertionError("unreachable")
 
-    async def read_page(self, brief: Brief, base: str, path: str) -> Page | None:
-        url = base.rstrip("/") + path
-
+    async def get(self, brief: Brief, url: str) -> httpx.Response:
         async def download() -> httpx.Response:
-            response = await self.client.get(url)
-            if response.status_code != 404:
-                response.raise_for_status()
-            return response
+            headers = {"User-Agent": USER_AGENT}
+            response = await self.client.get(url, headers=headers, follow_redirects=True)
+            return response.raise_for_status()
 
-        response = await self.retry(brief, download)
-        if response.status_code == 404:
-            return None
+        return await self.retry(brief, download)
+
+    async def robots(self, base: str) -> RobotFileParser:
+        """The site's robots.txt. A missing or unreadable file allows everything."""
+        rules = RobotFileParser()
+        parts = urlsplit(base)
+        try:
+            url = f"{parts.scheme}://{parts.netloc}/robots.txt"
+            response = await self.client.get(url, headers={"User-Agent": USER_AGENT})
+            rules.parse(response.text.splitlines() if response.status_code == 200 else [])
+        except httpx.HTTPError:
+            rules.parse([])
+        return rules
+
+    async def read_page(self, brief: Brief, rules: RobotFileParser, url: str, path: str) -> Page:
+        if not rules.can_fetch(USER_AGENT, url):
+            raise PermissionError("robots.txt does not allow this page")
+        response = await self.get(brief, url)
         html, rendered = response.text, False
         if needs_browser(html):
-            html, rendered = await self.render(url), True
+            html, rendered = await self.render(str(response.url)), True
             brief.rendered_pages.append(path)
-        return Page(path=path, url=url, text=page_text(html), rendered=rendered)
+        text = page_text(html)
+        if not text:
+            raise ValueError("no readable text on the page")
+        return Page(path=path, url=str(response.url), text=text, rendered=rendered)
+
+    async def read_site(self, brief: Brief, base: str) -> list[Page]:
+        """Homepage and the first about page that works. One bad page does not lose the other."""
+        base = (base if "://" in base else f"https://{base}").rstrip("/")
+        rules = await self.robots(base)
+        pages: list[Page] = []
+        for path in ("/", *self.about_paths):
+            if any(page.path != "/" for page in pages):
+                break
+            try:
+                pages.append(await self.read_page(brief, rules, base + path, path))
+            except Exception as error:
+                status = getattr(getattr(error, "response", None), "status_code", None)
+                if status != 404:
+                    brief.failed_pages[path] = short(error)
+                if path == "/" and (
+                    isinstance(error, httpx.TransportError) or status in RETRY_STATUS
+                ):
+                    break  # the whole site is down, so more pages would only cost time
+        if not pages:
+            raise ValueError("no page could be read")
+        return pages
 
     async def company(self, name: str, base: str) -> Brief:
         brief = Brief(company=name, status="ok")
         async with self.slots:
             try:
-                found = [await self.read_page(brief, base, path) for path in self.paths]
-                pages = [page for page in found if page and page.text]
-                if not pages:
-                    raise ValueError("no readable text on the site")
+                pages = await self.read_site(brief, base)
                 reply = await self.retry(brief, lambda: self.model.extract(name, pages))
             except Exception as error:  # one bad site must never stop the other companies
-                brief.status, brief.error = "skipped", f"{type(error).__name__}: {error}"
+                brief.status, brief.error = "skipped", short(error)
                 return brief
-        by_path = {page.path: page for page in pages}
-        for proposed in reply.facts:
-            result = check_fact(proposed, by_path)
-            (brief.facts if isinstance(result, Fact) else brief.dropped).append(result)
         brief.tokens_in, brief.tokens_out = reply.tokens_in, reply.tokens_out
-        brief.cost_usd = round(
-            (reply.tokens_in * self.price_in + reply.tokens_out * self.price_out) / 1_000_000, 6
-        )
+        cost = reply.tokens_in * self.price_in + reply.tokens_out * self.price_out
+        brief.cost_usd = round(cost / 1_000_000, 6)
+        for raw in reply.facts:
+            try:
+                result = check_fact(ProposedFact.model_validate(raw), pages)
+            except ValidationError:
+                result = DroppedFact(claim=str(raw)[:200], quote="", reason="malformed fact")
+            (brief.facts if isinstance(result, Fact) else brief.dropped).append(result)
         return brief
 
     async def run(self, companies: dict[str, str]) -> list[Brief]:
         return list(await asyncio.gather(*(self.company(n, u) for n, u in companies.items())))
+
+
+def short(error: Exception) -> str:
+    return f"{type(error).__name__}: {error}".split(" for url")[0]

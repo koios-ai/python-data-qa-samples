@@ -31,22 +31,27 @@ FAILS_FIRST = {"/harborline/": 2}
 ALWAYS_FAILS = "/olive-and-oak/"
 
 
+def load_pages() -> dict[str, bytes]:
+    """All demo pages by address, read up front so a request never touches the disk."""
+    pages = {f"/{f.parent.name}/{f.stem}": f.read_bytes() for f in SITES.glob("*/*.html")}
+    return {key.removesuffix("index"): body for key, body in pages.items()}
+
+
 def start_server() -> ThreadingHTTPServer:
+    pages = load_pages()
     seen: Counter[str] = Counter()
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802 (name set by the standard library)
             seen[self.path] += 1
-            company, _, page = self.path.strip("/").partition("/")
-            file = SITES / company / f"{page or 'index'}.html"
             if self.path.startswith(ALWAYS_FAILS):
                 status, body = 500, b"broken"
             elif seen[self.path] <= FAILS_FIRST.get(self.path, 0):
                 status, body = 503, b"busy"
-            elif company not in COMPANIES or not file.is_file():
+            elif self.path not in pages:
                 status, body = 404, b"not found"
             else:
-                status, body = 200, file.read_bytes()
+                status, body = 200, pages[self.path]
             self.send_response(status)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -121,7 +126,7 @@ def summary(briefs: list[Brief]) -> str:
         )
         lines += [f"    dropped: {fact.claim} ({fact.reason})" for fact in brief.dropped]
         if brief.error:
-            lines.append(f"    skipped: {brief.error.split(' for url')[0]}")
+            lines.append(f"    skipped: {brief.failed_pages.get('/', brief.error)}")
     kept = [fact for brief in briefs for fact in brief.facts]
     done = sum(brief.status == "ok" for brief in briefs)
     repaired = sum(fact.match == "repaired" for fact in kept)

@@ -98,6 +98,7 @@ class Model(Protocol):
 NOISE_TAGS = ["script", "style", "noscript", "template", "svg", "nav", "footer", "aside"]
 NOISE_TAGS += ["button", "select", "option", "input", "textarea"]
 NOISE_ROLES = ["navigation", "contentinfo", "dialog", "alertdialog"]
+BLOCK_BREAK = "\x1e"
 HIDDEN = "[hidden], [aria-hidden=true], [style*='display:none' i], [style*='display: none' i]"
 NOISE_NAME = re.compile(
     r"cookie|consent|gdpr|onetrust|didomi|usercentrics|navbar|breadcrumb|newsletter|site-?footer",
@@ -130,14 +131,12 @@ def page_text(html: str) -> str:
             if len(text) < total / 2 or re.search(r"cookie|privacy", text[:200], re.I):
                 tag.decompose()
     for tag in soup.find_all(BLOCK_TAGS):
-        tag.insert_before("\n")
-        tag.insert_after("\n")
+        tag.insert_before(BLOCK_BREAK)
+        tag.insert_after(BLOCK_BREAK)
     body = soup.body or soup
-    # Source line breaks inside a paragraph are only spaces; the added ones separate blocks.
-    text = "".join(
-        node if node == "\n" else re.sub(r"\s+", " ", node) for node in body.find_all(string=True)
-    )
-    return "\n".join(line for line in (" ".join(raw.split()) for raw in text.split("\n")) if line)
+    # Line breaks in the source are only spaces; the added breaks separate blocks.
+    text = "".join(body.find_all(string=True))
+    return "\n".join(line for raw in text.split(BLOCK_BREAK) if (line := " ".join(raw.split())))
 
 
 def needs_browser(html: str) -> bool:
@@ -185,10 +184,18 @@ def sentences(line: str) -> list[str]:
     return parts
 
 
+def with_digits(text: str) -> str:
+    """Normalised text with "five million" written as "5 million"."""
+    text = normalise(text)
+    for n, word in enumerate(NUMBER_WORDS, 1):
+        text = re.sub(rf"\b{word}\b", str(n), text)
+    return text
+
+
 def numbers(text: str) -> set[str]:
     """Every number with scale, percent sign and currencies: 5 million is not 5 billion."""
-    text = normalise(text)
-    found = {str(n) for n, word in enumerate(NUMBER_WORDS, 1) if re.search(rf"\b{word}\b", text)}
+    text = with_digits(text)
+    found = set()
     for digits, unit in NUMBER.findall(text):
         plain = re.sub(r",(?=\d{3}(?!\d))", "", digits).replace(",", ".")
         if plain.count(".") > 1:  # a date or version number, compared as written
@@ -212,8 +219,7 @@ def stem(word: str) -> str:
 
 def words(text: str) -> list[str]:
     """Words without numbers, which numbers() compares separately."""
-    plain = NUMBER.sub(" ", normalise(text))
-    return [w for w in re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)?", plain) if w not in NUMBER_WORDS]
+    return re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)?", NUMBER.sub(" ", with_digits(text)))
 
 
 def content(text: str) -> list[str]:
@@ -268,16 +274,17 @@ def find_support(quote: str, text: str) -> tuple[str, Match] | None:
                         rf"(?<!\w){re.escape(wanted)}(?!\w)", normalise(passage)
                     ) and limits(quote) == limits(passage):
                         return passage, "exact"
-    best = max(singles, key=lambda s: overlap(quote, s), default=None)
-    if (
-        best is None
-        or overlap(quote, best) < QUOTE_MATCH
-        or not numbers(quote) <= numbers(best)
-        or limits(quote) != limits(best)
-        or not in_order(quote, best)
-    ):
+    candidates = [
+        sentence
+        for sentence in singles
+        if overlap(quote, sentence) >= QUOTE_MATCH
+        and numbers(quote) <= numbers(sentence)
+        and limits(quote) == limits(sentence)
+        and in_order(quote, sentence)
+    ]
+    if not candidates:
         return None
-    return best, "repaired"
+    return max(candidates, key=lambda sentence: overlap(quote, sentence)), "repaired"
 
 
 def check_fact(proposed: ProposedFact, pages: list[Page]) -> Fact | DroppedFact:
@@ -309,6 +316,8 @@ def check_fact(proposed: ProposedFact, pages: list[Page]) -> Fact | DroppedFact:
 # --- Running many companies --------------------------------------------------------------
 
 Render = Callable[[str], Awaitable[str]]
+Rules = dict[str, RobotFileParser]  # robots.txt by origin
+MAX_REDIRECTS = 5
 
 
 class Runner:
@@ -344,20 +353,32 @@ class Runner:
                 await self.sleep(self.backoff * 2 ** (attempt - 1))
         raise AssertionError("unreachable")
 
-    async def get(self, brief: Brief, url: str) -> httpx.Response:
-        async def download() -> httpx.Response:
-            headers = {"User-Agent": USER_AGENT}
-            response = await self.client.get(url, headers=headers, follow_redirects=True)
-            return response.raise_for_status()
+    async def get(self, brief: Brief, rules: Rules, url: str) -> httpx.Response:
+        """Download a page. Every redirect target is checked against its own robots.txt first."""
+        for _ in range(MAX_REDIRECTS + 1):
+            parts = urlsplit(url)
+            origin = f"{parts.scheme}://{parts.netloc}"
+            if origin not in rules:
+                rules[origin] = await self.robots(origin)
+            if not rules[origin].can_fetch(USER_AGENT, url):
+                raise PermissionError("robots.txt does not allow this page")
 
-        return await self.retry(brief, download)
+            async def download(target: str = url) -> httpx.Response:
+                headers = {"User-Agent": USER_AGENT}
+                response = await self.client.get(target, headers=headers, follow_redirects=False)
+                return response if response.has_redirect_location else response.raise_for_status()
 
-    async def robots(self, base: str) -> RobotFileParser:
+            response = await self.retry(brief, download)
+            if response.next_request is None:
+                return response
+            url = str(response.next_request.url)
+        raise httpx.TooManyRedirects(f"more than {MAX_REDIRECTS} redirects")
+
+    async def robots(self, origin: str) -> RobotFileParser:
         """The site's robots.txt. A missing or unreadable file allows everything."""
         rules = RobotFileParser()
-        parts = urlsplit(base)
         try:
-            url = f"{parts.scheme}://{parts.netloc}/robots.txt"
+            url = f"{origin}/robots.txt"
             headers = {"User-Agent": USER_AGENT}
             response = await self.client.get(url, headers=headers, follow_redirects=True)
             rules.parse(response.text.splitlines() if response.status_code == 200 else [])
@@ -365,10 +386,8 @@ class Runner:
             rules.parse([])
         return rules
 
-    async def read_page(self, brief: Brief, rules: RobotFileParser, url: str, path: str) -> Page:
-        if not rules.can_fetch(USER_AGENT, url):
-            raise PermissionError("robots.txt does not allow this page")
-        response = await self.get(brief, url)
+    async def read_page(self, brief: Brief, rules: Rules, url: str, path: str) -> Page:
+        response = await self.get(brief, rules, url)
         html, rendered = response.text, False
         if needs_browser(html):
             html, rendered = await self.render(str(response.url)), True
@@ -381,7 +400,7 @@ class Runner:
     async def read_site(self, brief: Brief, base: str) -> list[Page]:
         """Homepage and the first about page that works. One bad page does not lose the other."""
         base = (base if "://" in base else f"https://{base}").rstrip("/")
-        rules = await self.robots(base)
+        rules: Rules = {}
         pages: list[Page] = []
         for path in ("/", *self.about_paths):
             if any(page.path != "/" for page in pages):

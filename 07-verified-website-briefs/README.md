@@ -23,7 +23,7 @@ and our code should throw out the rest."
 - `briefs.py`: `Runner` (async, `httpx`, limited number of parallel companies, retries with
   growing waits on 429, 5xx, network errors and a busy model) and the checking functions.
   Output is validated with Pydantic.
-- Reading a site: `robots.txt` is respected, redirects are followed, and `/about-us` is
+- Reading a site: `robots.txt` is respected, also for redirect targets, and `/about-us` is
   tried if `/about` does not exist. A bad about page does not lose the homepage.
 - When to use the browser: the plain HTML is cleaned first (menus, cookie banners, footers,
   scripts, comments and hidden elements removed). If fewer than 200 readable characters
@@ -84,7 +84,7 @@ On macOS or Linux, use `python3` instead of `py`.
 ## How it was verified
 
 ```bash
-python -m pytest -q      # 61 passed
+python -m pytest -q      # 67 passed
 ruff check .
 ruff format --check .
 ```

@@ -46,6 +46,7 @@ def test_page_text_drops_menus_banners_footers_and_scripts():
         ("<div id='onetrust-banner-sdk'>Cookies!</div><p>Real text</p>", "Real text"),
         ("<!-- <p>Trusted by 500 hospitals.</p> --><p>Real text</p>", "Real text"),
         ("<p style='display:none'>Old</p><p hidden>Old</p><p>Real text</p>", "Real text"),
+        ("<p><span>Steel shelves</span>\n<span>for shops.</span></p>", "Steel shelves for shops."),
         ("<header><ul><li>Menu</li></ul><h1>Hero</h1></header><p>Text</p>", "Hero\nText"),
     ],
 )
@@ -74,6 +75,12 @@ def test_paraphrase_is_replaced_by_the_real_sentence():
     assert match == "repaired"
 
 
+def test_paraphrase_skips_a_similar_sentence_with_another_number():
+    page = "We supply 850 offices in Hamburg. We supply 85 offices in Hamburg."
+    sentence, _ = find_support("Company supplies 85 offices in Hamburg", page)
+    assert sentence == "We supply 85 offices in Hamburg."
+
+
 @pytest.mark.parametrize(
     "quote",
     [
@@ -100,6 +107,7 @@ def test_unsupported_quotes_find_nothing(quote):
         ("Nike acquired our company in Berlin", "Our company in Berlin acquired Nike."),
         ("We sell to hotels but not to restaurants", "We sell to restaurants but not to hotels."),
         ("We run ten stores in Ghent", "We run two stores in Ghent."),
+        ("We supplied five billion offices", "We supplied five million offices."),
         ("Revenue reached $5 million in May", "Revenue reached $5 billion in May."),
         ("Revenue reached $5 million in May", "Revenue reached €5 million in May."),
         ("We work with 50% of shops in Ghent", "We work with 50 shops in Ghent."),
@@ -152,6 +160,14 @@ def test_claim_with_a_number_missing_from_its_sentence_is_dropped():
 )
 def test_claim_must_match_its_own_sentence(claim):
     assert isinstance(check_fact(proposed(claim, "We supply 85 offices"), PAGES), DroppedFact)
+
+
+def test_spelled_out_scale_in_a_claim_is_compared():
+    quote = "We supply five million offices."
+    pages = [Page(path="/", url="https://example.com/", text=quote, rendered=False)]
+    assert isinstance(check_fact(proposed("Supplies 5 million offices", quote), pages), Fact)
+    wrong = check_fact(proposed("Supplies five billion offices", quote), pages)
+    assert not isinstance(wrong, Fact)
 
 
 def test_page_can_be_cited_by_its_full_url():
@@ -273,6 +289,30 @@ def test_robots_txt_is_found_behind_a_redirect():
 
     [brief], _ = run(handler, {"acme": "https://a.test"})
     assert brief.status == "skipped" and "robots.txt" in brief.failed_pages["/"]
+
+
+def test_robots_txt_is_checked_before_a_redirect_is_followed():
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.path)
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nDisallow: /private")
+        return httpx.Response(302, headers={"location": "/private"})
+
+    [brief], _ = run(handler, {"acme": "https://acme.test"})
+    assert brief.status == "skipped" and "robots.txt" in brief.failed_pages["/"]
+    assert "/private" not in seen
+
+
+def test_endless_redirects_are_given_up():
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(302, headers={"location": "/"})
+
+    [brief], _ = run(handler, {"acme": "https://acme.test"})
+    assert "TooManyRedirects" in brief.failed_pages["/"]
 
 
 def test_busy_model_is_retried_and_malformed_facts_are_dropped():

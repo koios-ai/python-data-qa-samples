@@ -1,0 +1,14 @@
+version = 1
+
+# The "before" folders hold the deliberately broken originals of the repair samples.
+exclude_patterns = ["*/before/**"]
+
+test_patterns = ["*/tests/**"]
+
+[[analyzers]]
+name = "python"
+enabled = true
+
+  [analyzers.meta]
+  runtime_version = "3.x.x"
+  max_line_length = 120

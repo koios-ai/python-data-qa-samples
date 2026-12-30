@@ -1,3 +1,4 @@
+import os
 import subprocess  # nosec B404 # runs sync CLI script in tests
 import sys
 import time
@@ -133,11 +134,12 @@ def test_exit_code_0_on_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
 
 def test_cli_runs_as_a_script(tmp_path: Path) -> None:
+    env = {"PATH": "", "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}
     result = subprocess.run(  # nosec B603 # fixed python CLI script, no shell
         [sys.executable, str(HERE / "sync.py"), "--config", str(write(tmp_path, GOOD))],
         capture_output=True,
         text=True,
-        env={"PATH": ""},
+        env=env,
         timeout=60,
     )
     assert result.returncode == 2

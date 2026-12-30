@@ -1,4 +1,4 @@
-$ python before/monthly_totals.py fixtures/00_us_baseline.csv
+$ python before/legacy_monthly_totals.py fixtures/00_us_baseline.csv
 month    category                  total
 2026-04  Office supplies           89.90
 2026-04  Rent                    1250.00

@@ -8,7 +8,7 @@ import pytest
 from openpyxl import load_workbook
 
 import sync
-from fake_api import DEFAULT_TOKEN, FakeApi, Ticket, load_fixture, serve
+from fake_tickets_api import DEFAULT_TOKEN, FakeApi, Ticket, load_fixture, serve
 from sync import Config, Headers, Stats, SyncError, run_sync
 
 HERE = Path(__file__).resolve().parent.parent

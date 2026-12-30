@@ -12,7 +12,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "fixtures"
-BEFORE = ROOT / "before" / "monthly_totals.py"
+BEFORE = ROOT / "before" / "legacy_monthly_totals.py"
 AFTER = ROOT / "after" / "monthly_totals.py"
 
 

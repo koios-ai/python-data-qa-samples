@@ -10,9 +10,10 @@ import argparse
 import csv
 import re
 from collections import defaultdict
+from os import PathLike
 
 
-def parse_date(text):
+def parse_date(text: str) -> str:
     """Return 'YYYY-MM' for 2026-04-03 or Excel's 4/3/2026 (4.3.2026 works too)."""
     text = text.strip()
     if "-" in text:
@@ -22,8 +23,8 @@ def parse_date(text):
     return f"{int(year)}-{int(month):02d}"
 
 
-def monthly_totals(path):
-    totals = defaultdict(float)
+def monthly_totals(path: str | PathLike[str]) -> dict[tuple[str, str], float]:
+    totals: defaultdict[tuple[str, str], float] = defaultdict(float)
     with open(path, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             try:
@@ -35,14 +36,14 @@ def monthly_totals(path):
     return dict(totals)
 
 
-def print_report(totals):
+def print_report(totals: dict[tuple[str, str], float]) -> None:
     print(f"{'month':<8} {'category':<20} {'total':>10}")
     for (month, category), total in sorted(totals.items()):
         print(f"{month:<8} {category:<20} {total:>10.2f}")
     print(f"{'TOTAL':<29} {sum(totals.values()):>10.2f}")
 
 
-def write_csv(path, totals):
+def write_csv(path: str | PathLike[str], totals: dict[tuple[str, str], float]) -> None:
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["month", "category", "total"])
@@ -50,7 +51,7 @@ def write_csv(path, totals):
             writer.writerow([month, category, f"{total:.2f}"])
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv_file")
     parser.add_argument("--out")

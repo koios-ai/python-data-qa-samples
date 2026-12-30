@@ -18,31 +18,34 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
+from typing import Any
+
 COLUMNS = ["order_id", "created_at", "customer_id", "status", "total_eur"]
 PAGE_SIZE = 500
 
-Transport = Callable[[str | None, int], dict]
+Transport = Callable[[str | None, int], dict[str, Any]]
 
 
 def http_transport(base_url: str, timeout: float = 30.0) -> Transport:
     """Return a transport that calls GET {base_url}/orders."""
 
-    def fetch(cursor: str | None, limit: int) -> dict:
+    def fetch(cursor: str | None, limit: int) -> dict[str, Any]:
         query: dict[str, object] = {"limit": limit}
         if cursor is not None:
             query["cursor"] = cursor
         url = f"{base_url.rstrip('/')}/orders?{urllib.parse.urlencode(query)}"
         with urllib.request.urlopen(url, timeout=timeout) as response:
             body = response.read()
-        return json.loads(body)
+        data: dict[str, Any] = json.loads(body)
+        return data
 
     return fetch
 
 
-def fetch_orders(transport: Transport, page_size: int = PAGE_SIZE) -> list[dict]:
+def fetch_orders(transport: Transport, page_size: int = PAGE_SIZE) -> list[dict[str, Any]]:
     """Return every order from the API."""
-    orders: list[dict] = []
-    cursor = None
+    orders: list[dict[str, Any]] = []
+    cursor: str | None = None
     while True:
         page = transport(cursor, page_size)
         orders.extend(page["orders"])
@@ -55,7 +58,7 @@ def fetch_orders(transport: Transport, page_size: int = PAGE_SIZE) -> list[dict]
     return orders
 
 
-def write_csv(orders: list[dict], path: Path) -> None:
+def write_csv(orders: list[dict[str, Any]], path: Path) -> None:
     with open(path, "w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=COLUMNS, extrasaction="ignore")
         writer.writeheader()

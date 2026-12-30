@@ -20,4 +20,3 @@ strict = true
 warn_unreachable = true
 explicit_package_bases = true
 mypy_path = "tests"
-exclude = "^before/"  # the original script stays as it was delivered

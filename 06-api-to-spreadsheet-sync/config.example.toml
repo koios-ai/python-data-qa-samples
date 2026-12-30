@@ -3,7 +3,7 @@
 # sync.py refuses to start if a token, password or secret appears in this file.
 
 [api]
-base_url = "http://127.0.0.1:8765/api/v1"   # the fake API from fake_api.py
+base_url = "http://127.0.0.1:8765/api/v1"   # the fake API from fake_tickets_api.py
 token_env = "TICKETS_API_TOKEN"
 page_size = 50
 timeout_seconds = 20

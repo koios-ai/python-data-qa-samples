@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import sync
-from fake_api import FakeApi, load_fixture, serve
+from fake_tickets_api import FakeApi, load_fixture, serve
 from sync import ConfigError, get_token, load_config
 
 HERE = Path(__file__).resolve().parent.parent

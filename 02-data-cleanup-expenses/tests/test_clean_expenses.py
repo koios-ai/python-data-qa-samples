@@ -509,8 +509,10 @@ def test_every_number_in_readme_and_report_is_a_published_fact() -> None:
 
 
 def test_readme_test_count_matches_collected_tests(request: pytest.FixtureRequest) -> None:
-    if request.config.option.keyword or request.config.option.markexpr:
+    if request.config.option.keyword:
         pytest.skip("test selection active; count only checked on a full run")
     if any("::" in arg for arg in request.config.args):
         pytest.skip("single test selected")
-    assert len(request.session.items) == FACTS["test_count"]
+    sample_tests = Path(__file__).resolve().parent
+    sample_items = [item for item in request.session.items if Path(item.path).resolve().is_relative_to(sample_tests)]
+    assert len(sample_items) == FACTS["test_count"]

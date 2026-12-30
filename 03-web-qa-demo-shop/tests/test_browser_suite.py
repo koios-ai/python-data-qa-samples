@@ -18,6 +18,7 @@ from qa_core import launch_options
 from tests import expected
 
 CHANNEL = os.environ.get("QA_CHANNEL") or None
+pytestmark = pytest.mark.external
 
 
 @pytest.fixture(scope="module")

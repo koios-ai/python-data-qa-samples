@@ -12,6 +12,7 @@ import demo_briefs as demo
 FOLDER = Path(demo.__file__).parent
 
 
+@pytest.mark.external
 def test_demo_reproduces_the_committed_output_and_readme(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -34,6 +35,7 @@ def test_every_kept_sentence_is_really_on_its_page() -> None:
         assert fact["sentence"] in (FOLDER / "sites" / company / name).read_text(encoding="utf-8")
 
 
+@pytest.mark.external
 def test_page_that_never_stops_loading_is_still_read() -> None:
     html = b"""<body><div id="app"></div><script>
     document.getElementById("app").innerHTML = "<p>Text written by JavaScript.</p>";

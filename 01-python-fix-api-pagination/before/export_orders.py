@@ -17,7 +17,6 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
-
 from typing import Any
 
 COLUMNS = ["order_id", "created_at", "customer_id", "status", "total_eur"]

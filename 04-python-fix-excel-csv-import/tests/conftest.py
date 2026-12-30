@@ -4,9 +4,9 @@ Only test selection counts as narrowing: paths or node ids other than the test
 folder, -k, -m, --lf or deselected tests. Options such as -q or -p do not.
 """
 
+import sys
 from collections.abc import Sequence
 from pathlib import Path
-import sys
 
 import pytest
 

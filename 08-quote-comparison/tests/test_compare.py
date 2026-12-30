@@ -7,7 +7,6 @@ from typing import Any
 import pytest
 from docx import Document
 from openpyxl import load_workbook
-from reportlab.pdfgen import canvas
 
 import compare
 import make_quotes
@@ -88,9 +87,7 @@ def test_section_titles_without_a_colon_are_headings(tmp_path: Path) -> None:
 
 
 def test_scan_and_unknown_type_are_reported_without_stopping_the_rest(tmp_path: Path) -> None:
-    page = canvas.Canvas(str(tmp_path / "scan.pdf"))
-    page.rect(10, 10, 100, 100)
-    page.save()
+    make_quotes.write_text_pdf(tmp_path / "scan.pdf", [])
     (tmp_path / "quote.txt").write_text("hello", encoding="utf-8")
     good = HERE / "quotes" / "atlantic-bridge.xlsx"
     paths = [tmp_path / "scan.pdf", tmp_path / "quote.txt", good]

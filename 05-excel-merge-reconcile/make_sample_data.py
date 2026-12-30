@@ -58,7 +58,7 @@ def save(wb: Workbook, path: Path) -> None:
 
 
 def build(out: Path) -> None:
-    rng = random.Random(SEED)
+    rng = random.Random(SEED)  # nosec B311 # deterministic synthetic sample fixture
     out.mkdir(parents=True, exist_ok=True)
 
     # --- customers.xlsx: 143 people; 5 entered twice, 1 entered three times.

@@ -48,8 +48,10 @@ def http_transport(base_url: str, timeout: float = 30.0) -> Transport:
         if cursor is not None:
             query["cursor"] = cursor
         url = f"{base_url.rstrip('/')}/orders?{urllib.parse.urlencode(query)}"
+        if urllib.parse.urlsplit(url).scheme not in {"http", "https"}:
+            raise ValueError(f"unsupported URL scheme in {base_url!r}")
         try:
-            with urllib.request.urlopen(url, timeout=timeout) as response:
+            with urllib.request.urlopen(url, timeout=timeout) as response:  # nosec B310 # scheme validated as http or https
                 body = response.read()
         except urllib.error.HTTPError as exc:
             if exc.code in RETRY_STATUSES:

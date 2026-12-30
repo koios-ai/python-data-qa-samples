@@ -34,7 +34,7 @@ def http_transport(base_url: str, timeout: float = 30.0) -> Transport:
         if cursor is not None:
             query["cursor"] = cursor
         url = f"{base_url.rstrip('/')}/orders?{urllib.parse.urlencode(query)}"
-        with urllib.request.urlopen(url, timeout=timeout) as response:
+        with urllib.request.urlopen(url, timeout=timeout) as response:  # nosec B310 # legacy before-fix demonstration script
             body = response.read()
         data: dict[str, Any] = json.loads(body)
         return data

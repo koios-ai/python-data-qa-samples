@@ -132,7 +132,7 @@ def render(rng: random.Random, entry: dict[str, Any]) -> list[Any]:
 
 def build_rows() -> list[list[Any] | None]:
     """Rendered data rows in sheet order; None marks a completely empty row."""
-    rng = random.Random(SEED)
+    rng = random.Random(SEED)  # nosec B311 # deterministic synthetic sample fixture
     ids = rng.sample(range(1, 9000), BASE_ENTRIES + 20)
     entries = [base_entry(rng, i) for i in ids[:BASE_ENTRIES]]
     spare = iter(ids[BASE_ENTRIES:])

@@ -24,7 +24,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_TOKEN = "local-demo-token"
+DEFAULT_TOKEN = "local-demo-token"  # nosec B105 # synthetic local demo token
 
 Ticket = dict[str, Any]
 Headers = dict[str, str]

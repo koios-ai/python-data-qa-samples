@@ -12,7 +12,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
-import subprocess
+import subprocess  # nosec B404 # runs sample comparison scripts
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -28,7 +28,7 @@ REPORT_LINE = re.compile(r"^(\d{4}-\d{2})\s+.*?\s+(-?\d+\.\d{2})$")
 def run(script: str, args: list[str]) -> subprocess.CompletedProcess[str]:
     """Run one script with UTF-8 console output, from the sample folder."""
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
-    return subprocess.run(
+    return subprocess.run(  # nosec B603 # fixed python script argv, no shell
         [sys.executable, script, *args],
         cwd=HERE,
         capture_output=True,

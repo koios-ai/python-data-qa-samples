@@ -149,11 +149,13 @@ def get_token(cfg: Config) -> str:
 
 
 def urllib_transport(url: str, headers: Headers, timeout: float) -> tuple[int, Headers, bytes]:
+    if urlsplit(url).scheme not in {"http", "https"}:
+        raise ValueError(f"unsupported URL scheme: {url!r}")
     request = Request(url, headers={k: v for k, v in headers.items() if k != "Authorization"})
     if "Authorization" in headers:  # unredirected: never forwarded to a redirect target
         request.add_unredirected_header("Authorization", headers["Authorization"])
     try:
-        with urlopen(request, timeout=timeout) as resp:
+        with urlopen(request, timeout=timeout) as resp:  # nosec B310 # scheme validated as http or https
             return resp.status, dict(resp.headers), resp.read()
     except HTTPError as err:
         return err.code, dict(err.headers or {}), err.read()

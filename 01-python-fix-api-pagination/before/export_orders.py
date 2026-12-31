@@ -27,13 +27,16 @@ Transport = Callable[[str | None, int], dict[str, Any]]
 
 def http_transport(base_url: str, timeout: float = 30.0) -> Transport:
     """Return a transport that calls GET {base_url}/orders."""
+    parsed = urllib.parse.urlparse(base_url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError(f"unsupported base_url scheme or host: {base_url!r}")
 
     def fetch(cursor: str | None, limit: int) -> dict[str, Any]:
         query: dict[str, object] = {"limit": limit}
         if cursor is not None:
             query["cursor"] = cursor
         url = f"{base_url.rstrip('/')}/orders?{urllib.parse.urlencode(query)}"
-        with urllib.request.urlopen(url, timeout=timeout) as response:  # nosec B310 # legacy before-fix demonstration script
+        with urllib.request.urlopen(url, timeout=timeout) as response:  # nosec B310 # scheme validated as http/https above
             body = response.read()
         data: dict[str, Any] = json.loads(body)
         return data

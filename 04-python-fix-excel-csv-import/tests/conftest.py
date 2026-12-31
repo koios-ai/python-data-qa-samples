@@ -29,7 +29,9 @@ _FULL_TARGETS = {_SAMPLE_TESTS, _SAMPLE_ROOT}
 
 
 def pytest_deselected(items: Sequence[pytest.Item]) -> None:
-    _DESELECTED.append(len(items))
+    sample_deselected = sum(1 for item in items if Path(item.path).resolve().is_relative_to(_SAMPLE_TESTS))
+    if sample_deselected:
+        _DESELECTED.append(sample_deselected)
 
 
 def pytest_collection_finish(session: pytest.Session) -> None:
@@ -39,6 +41,6 @@ def pytest_collection_finish(session: pytest.Session) -> None:
     selected = any(
         Path(t).resolve() not in _FULL_TARGETS and Path(t).resolve().is_relative_to(_SAMPLE_ROOT) for t in targets
     )
-    narrowed = selected or bool(option.keyword) or getattr(option, "lf", False)
+    narrowed = selected or bool(option.keyword) or bool(_DESELECTED) or getattr(option, "lf", False)
     if not narrowed and sample_items:
         COLLECTED["full_run"] = len(sample_items)

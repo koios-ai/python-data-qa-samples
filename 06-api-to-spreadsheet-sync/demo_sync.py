@@ -1,6 +1,6 @@
 """Demo: three daily syncs against the local fake API, written to an output folder.
 
-    python demo.py sample_output
+    python demo_sync.py sample_output
 
 Run 1 starts from an empty workbook (the API answers one request with HTTP 429).
 Between run 1 and run 2 the fixture adds 8 tickets and changes 3. Run 3 has no changes.
@@ -15,7 +15,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from fake_api import DEFAULT_TOKEN, FakeApi, load_fixture, serve
+from fake_tickets_api import DEFAULT_TOKEN, FakeApi, load_fixture, serve
 from sync import Stats, load_config, run_sync
 
 HERE = Path(__file__).resolve().parent

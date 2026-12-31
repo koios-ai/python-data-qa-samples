@@ -18,7 +18,3 @@ preview = true
 strict = true
 warn_unreachable = true
 explicit_package_bases = true
-
-[[tool.mypy.overrides]]
-module = "reportlab.*"
-ignore_missing_imports = true

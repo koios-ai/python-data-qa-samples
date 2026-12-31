@@ -10,7 +10,7 @@ us what was wrong, and make sure it cannot quietly give a wrong number again."
 
 ## What was delivered
 
-- `before/monthly_totals.py`: the original script, unchanged, for comparison.
+- `before/legacy_monthly_totals.py`: the original script, unchanged in behavior, for comparison.
 - `after/monthly_totals.py`: the fixed script, standard library only, 210 lines.
   - Encoding: UTF-8 with or without BOM, falls back to Windows-1252, `--encoding` override.
   - Delimiter: `csv.Sniffer` limited to `,` `;` TAB, checked against the header, `--delimiter` override.
@@ -21,7 +21,7 @@ us what was wrong, and make sure it cannot quietly give a wrong number again."
 - `FIX_NOTES.md`: symptom, root cause, fix and regression test for each problem.
 - `fixtures/`: 7 synthetic CSV files, one per cause, written byte for byte by `make_fixtures.py`.
 - `tests/`: pytest suite that proves each bug on the old script and the correct result on the new one.
-- `demo.py` and `sample_output/`: both scripts on every fixture, with a side-by-side `comparison.md`.
+- `demo_csv_import.py` and `sample_output/`: both scripts on every fixture, with a side-by-side `comparison.md`.
 
 ## Results
 
@@ -54,7 +54,7 @@ Windows PowerShell:
 cd 04-python-fix-excel-csv-import
 py -m pip install -r requirements.txt
 py -m pytest -q
-py demo.py my_run
+py demo_csv_import.py my_run
 py after\monthly_totals.py fixtures\04_decimal_comma.csv --out "$env:TEMP\totals.csv"
 ```
 
@@ -64,7 +64,7 @@ macOS / Linux:
 cd 04-python-fix-excel-csv-import
 python3 -m pip install -r requirements.txt
 python3 -m pytest -q
-python3 demo.py my_run
+python3 demo_csv_import.py my_run
 python3 after/monthly_totals.py fixtures/04_decimal_comma.csv --out /tmp/totals.csv
 ```
 

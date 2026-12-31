@@ -5,7 +5,7 @@ It answers ``GET /api/v1/tickets?updated_since=...&page=N&per_page=M`` with
 way many helpdesk and shop APIs do. It can be used two ways:
 
 * in-process: ``FakeApi(...).transport`` is passed straight to ``sync.run_sync``;
-* over HTTP on 127.0.0.1: ``serve(api)`` or ``python fake_api.py --port 8765``.
+* over HTTP on 127.0.0.1: ``serve(api)`` or ``python fake_tickets_api.py --port 8765``.
 
 Faults can be queued to simulate rate limits or outages, e.g.
 ``api.faults.append((2, 429, {"Retry-After": "1"}))`` fails the next request
@@ -24,7 +24,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_TOKEN = "local-demo-token"
+DEFAULT_TOKEN = "local-demo-token"  # nosec B105 # synthetic local demo token
 
 Ticket = dict[str, Any]
 Headers = dict[str, str]

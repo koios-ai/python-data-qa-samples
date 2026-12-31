@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "test_roots": [
+    "04-python-fix-excel-csv-import/tests",
+    "01-python-fix-api-pagination/tests",
+    "02-data-cleanup-expenses/tests",
+    "03-web-qa-demo-shop/tests",
+    "05-excel-merge-reconcile/tests",
+    "06-api-to-spreadsheet-sync/tests",
+    "07-verified-website-briefs/tests",
+    "08-quote-comparison/tests"
+  ],
+  "marker_exclusions": [
+    "external"
+  ],
+  "registered_markers": [
+    "external"
+  ],
+  "protected_support_files": [
+    "04-python-fix-excel-csv-import/tests/conftest.py"
+  ],
+  "disabled_plugins": [],
+  "coverage_sources": [
+    "01-python-fix-api-pagination/after",
+    "01-python-fix-api-pagination/before",
+    "01-python-fix-api-pagination/demo_pagination",
+    "01-python-fix-api-pagination/fake_orders_api",
+    "02-data-cleanup-expenses/clean_expenses",
+    "02-data-cleanup-expenses/make_raw_workbook",
+    "03-web-qa-demo-shop/qa_core",
+    "03-web-qa-demo-shop/qa_run",
+    "04-python-fix-excel-csv-import/after",
+    "04-python-fix-excel-csv-import/before",
+    "04-python-fix-excel-csv-import/demo_csv_import",
+    "04-python-fix-excel-csv-import/make_fixtures",
+    "05-excel-merge-reconcile/make_sample_data",
+    "05-excel-merge-reconcile/reconcile",
+    "06-api-to-spreadsheet-sync/demo_sync",
+    "06-api-to-spreadsheet-sync/fake_tickets_api",
+    "06-api-to-spreadsheet-sync/sync",
+    "07-verified-website-briefs/briefs",
+    "07-verified-website-briefs/demo_briefs",
+    "08-quote-comparison/compare",
+    "08-quote-comparison/make_quotes"
+  ],
+  "critical_tests": {
+    "leakage": [],
+    "lineage": [],
+    "model": [],
+    "parity": [],
+    "schema": []
+  },
+  "unexpected_skip_policy": "fail"
+}

@@ -4,10 +4,45 @@ from pathlib import Path
 
 from docx import Document
 from openpyxl import Workbook
-from reportlab.lib.pagesizes import A4
-from reportlab.pdfgen.canvas import Canvas
 
 HERE = Path(__file__).parent / "quotes"
+
+
+def write_text_pdf(path: Path, lines: list[str]) -> None:
+    """Write a minimal single-page A4 PDF using standard Helvetica (or an empty rectangle when lines is empty)."""
+    if lines:
+        ops = ["BT", "/F1 12 Tf"]
+        y = 780
+        for line in lines:
+            escaped = line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+            ops.append(f"1 0 0 1 60 {y} Tm ({escaped}) Tj")
+            y -= 24
+        ops.append("ET")
+        stream = ("\n".join(ops) + "\n").encode("ascii")
+    else:
+        stream = b"10 10 100 100 re S\n"
+
+    objects = [
+        b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+        b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+        (
+            b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+            b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n"
+        ),
+        b"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+        f"5 0 obj\n<< /Length {len(stream)} >>\nstream\n".encode("ascii") + stream + b"endstream\nendobj\n",
+    ]
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for obj in objects:
+        offsets.append(len(out))
+        out.extend(obj)
+    xref_pos = len(out)
+    out.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode("ascii"))
+    for offset in offsets[1:]:
+        out.extend(f"{offset:010d} 00000 n \n".encode("ascii"))
+    out.extend(f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii"))
+    path.write_bytes(bytes(out))
 
 
 def excel(path: Path) -> None:
@@ -50,23 +85,21 @@ def word(path: Path) -> None:
 
 
 def pdf(path: Path) -> None:
-    page = Canvas(str(path), pagesize=A4, invariant=1)
-    y = 780
-    for line in [
-        "Costa Verde Incoming",
-        "Offer: Lisbon and Sintra for 2 travellers",
-        "3 nights at Hotel Alameda, double room",
-        "Total price for the group: EUR 1.298,00",
-        "Included:",
-        "Buffet breakfast",
-        "Arrival transfer only, the departure transfer is not included",
-        "Guided Lisbon city tour",
-        "Sintra day trip by minibus",
-        "City tax",
-    ]:
-        page.drawString(60, y, line)
-        y -= 24
-    page.save()
+    write_text_pdf(
+        path,
+        [
+            "Costa Verde Incoming",
+            "Offer: Lisbon and Sintra for 2 travellers",
+            "3 nights at Hotel Alameda, double room",
+            "Total price for the group: EUR 1.298,00",
+            "Included:",
+            "Buffet breakfast",
+            "Arrival transfer only, the departure transfer is not included",
+            "Guided Lisbon city tour",
+            "Sintra day trip by minibus",
+            "City tax",
+        ],
+    )
 
 
 EMAIL = """\

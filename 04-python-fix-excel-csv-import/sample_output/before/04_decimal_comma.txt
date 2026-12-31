@@ -1,4 +1,4 @@
-$ python before/monthly_totals.py fixtures/04_decimal_comma.csv
+$ python before/legacy_monthly_totals.py fixtures/04_decimal_comma.csv
 month    category                  total
 2026-04  Bürobedarf                15.00
 2026-04  Miete                   1250.00

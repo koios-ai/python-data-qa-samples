@@ -18,10 +18,10 @@
 - `FIX_NOTES.md`: symptom, root cause, fix, why it is safe, regression test.
 - `tests/test_export_orders.py`: pytest suite with the regression test and
   edge cases.
-- `fake_api.py` and `fixtures/orders.json`: an offline fake of the orders API
+- `fake_orders_api.py` and `fixtures/orders.json`: an offline fake of the orders API
   with 250 synthetic orders. Like the real API after its update, it returns
   at most 100 orders per page.
-- `demo.py` and `sample_output/`: both versions run side by side on the
+- `demo_pagination.py` and `sample_output/`: both versions run side by side on the
   fixture. The output is committed.
 
 The fixed script:
@@ -42,7 +42,7 @@ The fixed script:
 
 ## Results
 
-From `python demo.py <new folder>`. The committed copy of that output is in
+From `python demo_pagination.py <new folder>`. The committed copy of that output is in
 `sample_output/`:
 
 | | Orders | Order value | API requests |
@@ -70,7 +70,7 @@ Windows PowerShell:
 cd 01-python-fix-api-pagination
 py -m pip install -r requirements.txt
 py -m pytest -q
-py demo.py my_run
+py demo_pagination.py my_run
 ```
 
 macOS / Linux:
@@ -79,10 +79,10 @@ macOS / Linux:
 cd 01-python-fix-api-pagination
 python3 -m pip install -r requirements.txt
 python3 -m pytest -q
-python3 demo.py my_run
+python3 demo_pagination.py my_run
 ```
 
-`demo.py` needs a new or empty output directory and never overwrites files.
+`demo_pagination.py` needs a new or empty output directory and never overwrites files.
 Against a real API, the fixed script runs as
 `python after/export_orders.py --base-url http://127.0.0.1:8000 --out orders.csv`.
 

@@ -1,6 +1,6 @@
 """Run the briefs for six invented companies against a local web server.
 
-    python demo.py [output_folder]
+    python demo_briefs.py [output_folder]
 
 Page downloads, retries and the headless browser are real. The model replies are
 hand-written in sites/model_replies.json, so no API key is needed and nothing is sent out.

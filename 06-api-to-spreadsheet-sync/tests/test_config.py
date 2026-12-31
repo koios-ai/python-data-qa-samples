@@ -1,4 +1,5 @@
-import subprocess
+import os
+import subprocess  # nosec B404 # runs sync CLI script in tests
 import sys
 import time
 from pathlib import Path
@@ -6,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import sync
-from fake_api import FakeApi, load_fixture, serve
+from fake_tickets_api import FakeApi, load_fixture, serve
 from sync import ConfigError, get_token, load_config
 
 HERE = Path(__file__).resolve().parent.parent
@@ -29,7 +30,7 @@ def write(tmp_path: Path, text: str) -> Path:
 
 def test_example_config_loads_with_paths_next_to_the_config() -> None:
     cfg = load_config(HERE / "config.example.toml")
-    assert cfg.token_env == "TICKETS_API_TOKEN"
+    assert cfg.token_env == "TICKETS_API_TOKEN"  # nosec B105 # environment variable name constant
     assert (cfg.page_size, cfg.timeout, cfg.max_retries, cfg.max_wait) == (50, 20, 4, 60)
     assert cfg.workbook == HERE / "output" / "tickets.xlsx"
 
@@ -57,7 +58,7 @@ def test_token_pasted_into_token_env_is_refused(tmp_path: Path) -> None:
 
 
 def test_real_token_value_found_in_config_text_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    token = "Zx81-local-demo-value"
+    token = "Zx81-local-demo-value"  # nosec B105 # synthetic test token value
     cfg = load_config(write(tmp_path, GOOD + f"# {token}\n"))
     monkeypatch.setenv("TICKETS_API_TOKEN", token)
     with pytest.raises(ConfigError, match="inside the config file"):
@@ -133,11 +134,12 @@ def test_exit_code_0_on_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
 
 def test_cli_runs_as_a_script(tmp_path: Path) -> None:
-    result = subprocess.run(
+    env = {"PATH": "", "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}
+    result = subprocess.run(  # nosec B603 # fixed python CLI script, no shell
         [sys.executable, str(HERE / "sync.py"), "--config", str(write(tmp_path, GOOD))],
         capture_output=True,
         text=True,
-        env={"PATH": ""},
+        env=env,
         timeout=60,
     )
     assert result.returncode == 2

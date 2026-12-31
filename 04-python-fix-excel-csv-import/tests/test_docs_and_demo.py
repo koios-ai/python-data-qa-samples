@@ -10,7 +10,7 @@ import pytest
 from conftest import COLLECTED
 from helpers import AFTER, BEFORE, ROOT, after, before, by_month, fixture, printed_total, run
 
-import demo
+import demo_csv_import as demo
 
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 README_DE = (ROOT / "README.de.md").read_text(encoding="utf-8")

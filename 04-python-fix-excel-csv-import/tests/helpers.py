@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
-import subprocess
+import subprocess  # nosec B404 # runs sample scripts in tests
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -12,7 +12,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "fixtures"
-BEFORE = ROOT / "before" / "monthly_totals.py"
+BEFORE = ROOT / "before" / "legacy_monthly_totals.py"
 AFTER = ROOT / "after" / "monthly_totals.py"
 
 
@@ -31,7 +31,7 @@ after = load(AFTER, "after_monthly_totals")
 
 def run(script: Path, *args: str | Path) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
-    return subprocess.run(
+    return subprocess.run(  # nosec B603 # fixed python script argv, no shell
         [sys.executable, str(script), *map(str, args)],
         cwd=ROOT,
         capture_output=True,

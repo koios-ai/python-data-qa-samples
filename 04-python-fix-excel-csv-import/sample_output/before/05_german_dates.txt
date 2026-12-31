@@ -1,4 +1,4 @@
-$ python before/monthly_totals.py fixtures/05_german_dates.csv
+$ python before/legacy_monthly_totals.py fixtures/05_german_dates.csv
 month    category                  total
 2026-03  Miete                   1250.00
 2026-04  Miete                   1250.00

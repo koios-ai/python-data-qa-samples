@@ -1,4 +1,4 @@
-$ python before/monthly_totals.py fixtures/06_ambiguous_and_bad_rows.csv
+$ python before/legacy_monthly_totals.py fixtures/06_ambiguous_and_bad_rows.csv
 month    category                  total
 2026-04  Hardware                   1.50
 2026-04  Miete                   1250.00

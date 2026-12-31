@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from openpyxl import load_workbook
 
-from demo import run_demo, summary_lines
-from fake_api import load_fixture
+from demo_sync import run_demo, summary_lines
+from fake_tickets_api import load_fixture
 from sync import Stats
 
 HERE = Path(__file__).resolve().parent.parent

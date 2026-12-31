@@ -13,10 +13,10 @@ from typing import Any, Never, TypedDict
 
 import pytest
 
-import demo
+import demo_pagination as demo
 from after import export_orders as after
 from before import export_orders as before
-from fake_api import FakeOrdersAPI, load_orders
+from fake_orders_api import FakeOrdersAPI, load_orders
 
 ROOT = Path(__file__).resolve().parent.parent
 ORDERS = load_orders()

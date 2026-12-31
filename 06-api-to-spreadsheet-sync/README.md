@@ -39,15 +39,15 @@ and keeps a small per-day summary sheet. The API token must not sit in a config 
 - Workbook: sheet `tickets` (bold header, frozen first row, filter, real Excel dates in
   UTC) and sheet `daily_summary` (tickets per created day by status and priority;
   unknown statuses get their own column).
-- `fake_api.py`: a small fake ticket API on `127.0.0.1` (or in-process for the tests),
+- `fake_tickets_api.py`: a small fake ticket API on `127.0.0.1` (or in-process for the tests),
   with simulated rate limits and outages, so everything runs without internet.
-- `demo.py`: three syncs against the fake API; output committed in `sample_output/`.
+- `demo_sync.py`: three syncs against the fake API; output committed in `sample_output/`.
 - `SCHEDULING.md`: daily runs with Windows Task Scheduler (`schtasks`) and cron.
 - `fixtures/`: 120 synthetic tickets for day 1, plus 8 new and 3 changed for day 2.
 
 ## Results
 
-From `python demo.py sample_output` (see `sample_output/run_log.txt`):
+From `python demo_sync.py sample_output` (see `sample_output/run_log.txt`):
 
 ```
 run 1: 120 new, 0 updated, 0 unchanged, 0 duplicates | retries: 1 after HTTP 429 | pages: 3, records fetched: 120 | rows in workbook: 120
@@ -65,7 +65,7 @@ run 3: 0 new, 0 updated, 1 unchanged, 0 duplicates | retries: none | pages: 1, r
 - `daily_summary` has 6 days: 24 tickets on each day from 2026-11-02 to 2026-11-06,
   and 8 on 2026-11-07.
 
-`tests/test_demo.py` repeats the demo and asserts each of these numbers, and checks
+`tests/test_sync_demo.py` repeats the demo and asserts each of these numbers, and checks
 that the committed `sample_output/run_log.txt` and the lines above match a fresh run.
 
 ## Run it yourself
@@ -77,7 +77,7 @@ Windows PowerShell, window 1 (the fake API, leave it running):
 ```powershell
 cd 06-api-to-spreadsheet-sync
 py -m pip install -r requirements.txt
-py fake_api.py --port 8765
+py fake_tickets_api.py --port 8765
 ```
 
 Windows PowerShell, window 2 (the sync, the demo and the tests):
@@ -86,7 +86,7 @@ Windows PowerShell, window 2 (the sync, the demo and the tests):
 cd 06-api-to-spreadsheet-sync
 $env:TICKETS_API_TOKEN = "local-demo-token"   # the fake API's demo token
 py sync.py --config config.example.toml       # writes output\tickets.xlsx
-py demo.py my_run                             # three syncs, writes my_run\run_log.txt
+py demo_sync.py my_run                        # three syncs, writes my_run\run_log.txt
 py -m pytest -q
 ```
 
@@ -98,11 +98,11 @@ macOS / Linux:
 cd 06-api-to-spreadsheet-sync
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python demo.py my_run               # starts and stops its own fake API
+.venv/bin/python demo_sync.py my_run          # starts and stops its own fake API
 .venv/bin/python -m pytest -q
 
 # By hand: start the fake API in the background, sync once, stop the API again
-.venv/bin/python fake_api.py --port 8765 & API_PID=$!
+.venv/bin/python fake_tickets_api.py --port 8765 & API_PID=$!
 sleep 1
 TICKETS_API_TOKEN="local-demo-token" .venv/bin/python sync.py --config config.example.toml
 kill "$API_PID"

@@ -8,7 +8,7 @@ import pytest
 from openpyxl import load_workbook
 
 import sync
-from fake_api import DEFAULT_TOKEN, FakeApi, Ticket, load_fixture, serve
+from fake_tickets_api import DEFAULT_TOKEN, FakeApi, Ticket, load_fixture, serve
 from sync import Config, Headers, Stats, SyncError, run_sync
 
 HERE = Path(__file__).resolve().parent.parent
@@ -18,7 +18,7 @@ Reply = tuple[int, Headers, bytes]
 def make_cfg(tmp_path: Path, **overrides: Any) -> Config:
     values: dict[str, Any] = {
         "base_url": "http://127.0.0.1:1/api/v1",
-        "token_env": "TICKETS_API_TOKEN",
+        "token_env": "TICKETS_API_TOKEN",  # nosec B105 # environment variable name constant
         "workbook": tmp_path / "out" / "tickets.xlsx",
         "state_file": tmp_path / "out" / "sync_state.json",
     }

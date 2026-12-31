@@ -1,6 +1,6 @@
 """Run the original and the fixed export against the offline fake API.
 
-Usage: python demo.py NEW_OUTPUT_DIRECTORY
+Usage: python demo_pagination.py NEW_OUTPUT_DIRECTORY
 Writes before_orders.csv, after_orders.csv and summary.txt.
 """
 
@@ -11,7 +11,7 @@ from typing import Any
 
 from after import export_orders as after
 from before import export_orders as before
-from fake_api import FakeOrdersAPI, load_orders
+from fake_orders_api import FakeOrdersAPI, load_orders
 
 
 def eur(orders: list[dict[str, Any]]) -> Decimal:

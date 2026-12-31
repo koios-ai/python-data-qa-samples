@@ -40,12 +40,12 @@ and our code should throw out the rest."
   content words with that sentence.
 - Token counts and cost are logged per company from prices you set.
 - `Model` is a small interface. Each provider needs one adapter with one method.
-- `demo.py`: a local web server with six invented companies in `sites/`, including a
+- `demo_briefs.py`: a local web server with six invented companies in `sites/`, including a
   JavaScript-only site, one that is busy twice, and one that always fails.
 
 ## Results
 
-From `python demo.py sample_output` (full briefs in `sample_output/briefs.json`):
+From `python demo_briefs.py sample_output` (full briefs in `sample_output/briefs.json`):
 
 ```
 brightloom: ok, 3 kept, 1 dropped, 0 retries, browser for 0 pages, $0.001835
@@ -64,7 +64,7 @@ tidewell: ok, 2 kept, 0 dropped, 0 retries, browser for 2 pages, $0.001438
 total: 5 of 6 companies done, 10 facts kept (2 with the quote replaced by the real sentence), 6 dropped, $0.007403
 ```
 
-`tests/test_demo.py` repeats the run, compares it with the files and the lines above, and
+`tests/test_briefs_demo.py` repeats the run, compares it with the files and the lines above, and
 checks that every kept sentence is really on its page.
 
 ## Run it yourself
@@ -75,7 +75,7 @@ Python 3.11 or newer. Windows PowerShell, from the root of the cloned repository
 cd 07-verified-website-briefs
 py -m pip install -r requirements.txt
 py -m playwright install chromium
-py demo.py my_run
+py demo_briefs.py my_run
 py -m pytest -q
 ```
 

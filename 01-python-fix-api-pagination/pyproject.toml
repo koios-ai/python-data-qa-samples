@@ -20,8 +20,3 @@ preview = true
 strict = true
 warn_unreachable = true
 explicit_package_bases = true
-
-# The original script stays as it was delivered; only the fixed one is checked.
-[[tool.mypy.overrides]]
-module = "before.*"
-ignore_errors = true
